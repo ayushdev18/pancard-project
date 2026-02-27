@@ -1,0 +1,483 @@
+/* ============================================================
+   wizard.css — 8-Step PAN Card Application Wizard Styles
+   ============================================================ */
+
+/* ── Variables ─────────────────────────────────────────────── */
+:root {
+    --gov-blue:      #0A3D91;
+    --gov-blue-mid:  #155DD5;
+    --gov-blue-lt:   #EBF3FF;
+    --gov-blue-dark: #072B6B;
+    --gov-green:     #16A34A;
+    --white:         #FFFFFF;
+    --gray-50:       #F8FAFC;
+    --gray-100:      #F1F5F9;
+    --gray-200:      #E2E8F0;
+    --gray-400:      #94A3B8;
+    --gray-600:      #475569;
+    --gray-800:      #1E293B;
+    --radius-sm:     8px;
+    --radius-md:     12px;
+    --radius-lg:     16px;
+    --shadow-sm:     0 1px 3px rgba(0,0,0,.08);
+    --shadow-md:     0 4px 16px rgba(0,0,0,.1);
+    --shadow-lg:     0 8px 32px rgba(0,0,0,.12);
+    --transition:    all .25s ease;
+}
+
+/* ── Base ───────────────────────────────────────────────────── */
+.apply-page {
+    background: var(--gray-50);
+    min-height: 100vh;
+}
+
+/* ── Government Navbar ──────────────────────────────────────── */
+.gov-navbar {
+    background: var(--white) !important;
+    border-bottom: 3px solid var(--gov-blue);
+    padding: 0;
+    position: relative;
+}
+.gov-navbar .container-fluid {
+    padding-top: .65rem;
+    padding-bottom: .65rem;
+}
+.brand-icon {
+    width: 42px; height: 42px;
+    background: linear-gradient(135deg, var(--gov-blue), var(--gov-blue-mid));
+    border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+}
+.brand-name {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--gov-blue);
+    line-height: 1.2;
+}
+.brand-tagline {
+    font-size: .62rem;
+    letter-spacing: .05em;
+    color: var(--gray-400);
+    font-weight: 500;
+}
+.gov-navbar .nav-link {
+    font-size: .88rem;
+    font-weight: 500;
+    color: var(--gray-600);
+    padding: .4rem .7rem;
+    border-radius: 6px;
+    transition: var(--transition);
+}
+.gov-navbar .nav-link:hover,
+.gov-navbar .nav-link.active {
+    color: var(--gov-blue);
+    background: var(--gov-blue-lt);
+}
+.helpline-bar {
+    background: var(--gov-blue);
+    color: #fff;
+    font-size: .78rem;
+    font-weight: 600;
+    letter-spacing: .02em;
+    padding: .65rem 1rem;
+    white-space: nowrap;
+    gap: .35rem;
+}
+.helpline-strip {
+    background: var(--gov-blue);
+    color: #fff;
+    font-size: .8rem;
+}
+
+/* ── Step Indicator ──────────────────────────────────────────── */
+.step-indicator-wrapper {
+    border-bottom: 1px solid var(--gray-200);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: #fff;
+}
+.step-indicator {
+    display: flex;
+    align-items: center;
+    padding: .9rem 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 0;
+}
+.step-indicator::-webkit-scrollbar { display: none; }
+
+.step-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .25rem;
+    min-width: 64px;
+    cursor: default;
+    flex-shrink: 0;
+}
+.step-circle {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    border: 2px solid var(--gray-200);
+    background: var(--white);
+    color: var(--gray-400);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700;
+    font-size: .85rem;
+    transition: var(--transition);
+    position: relative;
+}
+.step-label {
+    font-size: .67rem;
+    font-weight: 600;
+    color: var(--gray-400);
+    transition: var(--transition);
+    white-space: nowrap;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+.step-line {
+    flex: 1;
+    height: 2px;
+    background: var(--gray-200);
+    min-width: 16px;
+    transition: background .4s ease;
+    flex-shrink: 1;
+}
+
+/* Active Step */
+.step-item.active .step-circle {
+    background: var(--gov-blue);
+    border-color: var(--gov-blue);
+    color: #fff;
+    box-shadow: 0 0 0 4px rgba(10,61,145,.15);
+}
+.step-item.active .step-label { color: var(--gov-blue); }
+
+/* Completed Step */
+.step-item.complete .step-circle {
+    background: var(--gov-green);
+    border-color: var(--gov-green);
+    color: #fff;
+}
+.step-item.complete .step-label { color: var(--gov-green); }
+.step-item.complete .step-num  { display: none; }
+.step-item.complete .step-check{ display: inline !important; }
+.step-line.complete { background: var(--gov-green); }
+
+/* ── Wizard Card ─────────────────────────────────────────────── */
+.wizard-card {
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+/* ── Step Panels ─────────────────────────────────────────────── */
+.form-step {
+    display: none;
+    animation: fadeSlideIn .3s ease both;
+}
+.form-step.active { display: block; }
+@keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateX(24px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+.form-step.slide-left {
+    animation: fadeSlideOut .25s ease both;
+}
+@keyframes fadeSlideOut {
+    from { opacity: 1; transform: translateX(0); }
+    to   { opacity: 0; transform: translateX(-24px); }
+}
+
+.step-header {
+    background: linear-gradient(135deg, var(--gov-blue-dark) 0%, var(--gov-blue) 100%);
+    padding: 1.4rem 2rem;
+    color: #fff;
+}
+.step-header h4 { color: #fff; margin: 0 0 .25rem; font-size: 1.15rem; }
+.step-header p  { color: rgba(255,255,255,.75); font-size: .85rem; }
+
+.step-body {
+    padding: 1.8rem 2rem;
+}
+
+/* ── Form Labels ─────────────────────────────────────────────── */
+.form-label { font-weight: 600; font-size: .88rem; color: var(--gray-800); margin-bottom: .4rem; }
+.form-label.req::after { content: ' *'; color: #DC2626; }
+.form-label .hint { font-weight: 400; color: var(--gray-400); font-size: .8rem; }
+
+.form-control, .form-select {
+    border-color: var(--gray-200);
+    border-radius: var(--radius-sm);
+    padding: .55rem .85rem;
+    font-size: .9rem;
+    transition: var(--transition);
+}
+.form-control:focus, .form-select:focus {
+    border-color: var(--gov-blue);
+    box-shadow: 0 0 0 3px rgba(10,61,145,.12);
+}
+.form-control.is-invalid { border-color: #DC2626; box-shadow: 0 0 0 3px rgba(220,38,38,.1); }
+.input-group-text.country-code {
+    background: var(--gray-50);
+    border-color: var(--gray-200);
+    font-size: .82rem;
+    gap: .4rem;
+}
+
+/* ── Service Selection Grid ──────────────────────────────────── */
+.service-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .85rem;
+}
+@media (max-width: 575px) { .service-grid { grid-template-columns: 1fr; } }
+
+.service-option {
+    display: flex;
+    align-items: center;
+    gap: .85rem;
+    padding: .95rem 1.1rem;
+    border: 2px solid var(--gray-200);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: var(--transition);
+    background: var(--white);
+    user-select: none;
+}
+.service-option:hover {
+    border-color: var(--gov-blue-mid);
+    background: var(--gov-blue-lt);
+}
+.service-option.selected {
+    border-color: var(--gov-blue);
+    background: var(--gov-blue-lt);
+    box-shadow: 0 0 0 3px rgba(10,61,145,.1);
+}
+.service-option.selected .svc-icon { background: var(--gov-blue); color: #fff; }
+
+.svc-icon {
+    width: 44px; height: 44px; flex-shrink: 0;
+    background: var(--gray-100);
+    border-radius: var(--radius-sm);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.15rem;
+    color: var(--gov-blue);
+    transition: var(--transition);
+}
+.svc-label { font-weight: 700; font-size: .9rem; color: var(--gray-800); }
+.svc-desc  { font-size: .75rem; color: var(--gray-400); margin-top: .1rem; }
+
+/* ── Info Box ────────────────────────────────────────────────── */
+.info-box {
+    background: var(--gov-blue-lt);
+    border-left: 4px solid var(--gov-blue-mid);
+    border-radius: var(--radius-sm);
+    padding: .75rem 1rem;
+    font-size: .84rem;
+    color: var(--gov-blue-dark);
+}
+
+/* ── Document Upload Cards ───────────────────────────────────── */
+.upload-card {
+    border: 2px dashed var(--gray-200);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    transition: var(--transition);
+    cursor: pointer;
+    position: relative;
+}
+.upload-card:hover { border-color: var(--gov-blue-mid); }
+.upload-card.required-doc { border-color: var(--gov-blue-mid); }
+
+.upload-header {
+    display: flex; align-items: center; gap: .75rem;
+    background: var(--gray-50);
+    padding: .75rem 1rem;
+    border-bottom: 1px solid var(--gray-200);
+    font-size: 1.3rem;
+    color: var(--gov-blue);
+}
+.upload-title { font-weight: 700; font-size: .88rem; color: var(--gray-800); }
+.upload-hint  { font-size: .75rem; color: var(--gray-400); }
+
+.upload-preview-area {
+    min-height: 120px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: .5rem;
+    padding: 1.2rem;
+    color: var(--gray-400);
+    font-size: .82rem;
+    transition: var(--transition);
+    background: #fff;
+    text-align: center;
+}
+.upload-preview-area i { font-size: 2rem; color: var(--gov-blue-mid); }
+.upload-preview-area.has-file { background: var(--gov-blue-lt); }
+.preview-img { max-height: 110px; max-width: 100%; border-radius: 6px; object-fit: contain; }
+.upload-input {
+    position: absolute; inset: 0; opacity: 0;
+    cursor: pointer; width: 100%; height: 100%;
+}
+
+/* ── Review Sections ─────────────────────────────────────────── */
+.review-section {
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    margin-bottom: 1.1rem;
+}
+.review-section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: .7rem 1rem;
+    background: var(--gov-blue-lt);
+    font-weight: 700;
+    font-size: .88rem;
+    color: var(--gov-blue);
+    border-bottom: 1px solid var(--gray-200);
+}
+.review-section-header i { font-size: .95rem; margin-right: .4rem; }
+.review-edit-btn { font-size: .78rem; color: var(--gov-blue-mid); text-decoration: none; font-weight: 600; }
+.review-edit-btn:hover { text-decoration: underline; }
+
+.review-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: .1rem;
+}
+.review-field {
+    padding: .65rem 1rem;
+    border-bottom: 1px solid var(--gray-100);
+}
+.review-field:last-child { border-bottom: none; }
+.review-field-label { font-size: .73rem; text-transform: uppercase; letter-spacing: .04em; color: var(--gray-400); font-weight: 600; }
+.review-field-value { font-size: .9rem; font-weight: 600; color: var(--gray-800); margin-top: .15rem; word-break: break-word; }
+
+.service-badge {
+    display: inline-flex; align-items: center; gap: .4rem;
+    background: var(--gov-blue);
+    color: #fff;
+    padding: .25rem .75rem;
+    border-radius: 50px;
+    font-size: .82rem;
+    font-weight: 700;
+}
+
+/* ── Declaration ─────────────────────────────────────────────── */
+.review-declaration {
+    background: #FFFBEB;
+    border: 1px solid #FCD34D;
+    border-radius: var(--radius-sm);
+    padding: 1rem 1.2rem;
+}
+.review-declaration .form-check-label { font-size: .85rem; color: var(--gray-600); }
+.review-declaration .form-check-input:checked { background-color: var(--gov-blue); border-color: var(--gov-blue); }
+
+/* ── Wizard Footer ───────────────────────────────────────────── */
+.wizard-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.1rem 2rem;
+    border-top: 1px solid var(--gray-200);
+    background: var(--gray-50);
+    gap: 1rem;
+}
+.btn-nav {
+    padding: .6rem 1.6rem;
+    font-weight: 700;
+    border-radius: 50px;
+    font-size: .9rem;
+    display: flex; align-items: center; gap: .4rem;
+    transition: var(--transition);
+}
+.btn-nav:hover { transform: translateY(-1px); box-shadow: var(--shadow-md); }
+.step-counter {
+    font-size: .82rem;
+    color: var(--gray-400);
+    font-weight: 600;
+    text-align: center;
+    flex: 1;
+}
+
+/* ── Alert ───────────────────────────────────────────────────── */
+#wizardAlert {
+    margin: 1rem 2rem 0;
+    border-radius: var(--radius-sm);
+    font-size: .88rem;
+}
+
+/* ── Success Modal ───────────────────────────────────────────── */
+.success-modal-content {
+    border: none;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+}
+.success-icon i {
+    font-size: 4.5rem;
+    color: var(--gov-green);
+    animation: bounceIn .5s cubic-bezier(.175,.885,.32,1.275) both;
+}
+@keyframes bounceIn {
+    0%   { transform: scale(0); opacity: 0; }
+    60%  { transform: scale(1.12); }
+    100% { transform: scale(1); opacity: 1; }
+}
+.ack-box {
+    background: var(--gov-blue-lt);
+    border: 2px solid var(--gov-blue);
+    border-radius: var(--radius-md);
+    padding: 1rem 1.5rem;
+    margin: 0 auto;
+    max-width: 300px;
+}
+.ack-label  { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--gov-blue); font-weight: 700; }
+.ack-number { font-size: 1.4rem; font-weight: 800; color: var(--gov-blue-dark); letter-spacing: .08em; }
+
+/* ── Dynamic Step 2 Fields ───────────────────────────────────── */
+.change-checkbox-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .6rem;
+    margin-top: .75rem;
+}
+.change-check-item {
+    display: flex; align-items: center; gap: .5rem;
+    padding: .6rem .9rem;
+    border: 1.5px solid var(--gray-200);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: .88rem;
+    font-weight: 500;
+    transition: var(--transition);
+}
+.change-check-item:hover { border-color: var(--gov-blue-mid); background: var(--gov-blue-lt); }
+.change-check-item input[type="checkbox"] { accent-color: var(--gov-blue); width: 16px; height: 16px; }
+.change-check-item input:checked + span { color: var(--gov-blue); font-weight: 700; }
+
+/* ── Responsive ──────────────────────────────────────────────── */
+@media (max-width: 768px) {
+    .step-header  { padding: 1.1rem 1.2rem; }
+    .step-body    { padding: 1.2rem 1rem; }
+    .wizard-footer { padding: .85rem 1rem; gap: .5rem; }
+    .btn-nav { padding: .5rem 1rem; font-size: .82rem; }
+    .step-counter { display: none; }
+    .review-grid  { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 480px) {
+    .service-option { padding: .7rem .8rem; }
+    .svc-icon { width: 36px; height: 36px; font-size: 1rem; }
+    .review-grid { grid-template-columns: 1fr; }
+    .change-checkbox-grid { grid-template-columns: 1fr; }
+    #wizardAlert { margin: .75rem 1rem 0; }
+    .step-body { padding: 1rem .85rem; }
+}
