@@ -32,6 +32,8 @@ CREATE TABLE applications (
     guardian_relation VARCHAR(100) DEFAULT NULL,
     guardian_pan VARCHAR(10) DEFAULT NULL,    -- Minor to Major
     guardian_dob DATE DEFAULT NULL,           -- Minor to Major (Date of turning 18)
+    duplicate_reason VARCHAR(150) DEFAULT NULL, -- Duplicate PAN reason (Lost/Damaged/Theft/Other)
+    lost_reason ENUM('Lost','Damaged') DEFAULT NULL, -- Lost/Damaged PAN reason
 
     -- Step 3: Personal Details
     full_name VARCHAR(255) NOT NULL,

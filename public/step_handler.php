@@ -100,7 +100,37 @@ function saveStep(): void {
                 }
                 $form['existing_pan'] = $pan;
                 $form['change_fields'] = $_POST['change_fields'] ?? [];
-            } elseif (in_array($service, ['Duplicate PAN Card', 'Lost / Damaged PAN', 'PAN 2.0 with QR'], true)) {
+            } elseif ($service === 'Duplicate PAN Card') {
+                $pan = strtoupper(trim($_POST['existing_pan'] ?? ''));
+                if (!preg_match('/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/', $pan)) {
+                    jsonError('Enter a valid 10-character PAN number.');
+                }
+                $form['existing_pan'] = $pan;
+                $allowedReasons = ['Lost', 'Damaged', 'Theft', 'Other'];
+                $reason = strip_tags(trim($_POST['duplicate_reason'] ?? ''));
+                if (!in_array($reason, $allowedReasons, true)) {
+                    jsonError('Please select a valid reason for the duplicate PAN request.');
+                }
+                if ($reason === 'Other') {
+                    $otherText = strip_tags(trim($_POST['duplicate_reason_other'] ?? ''));
+                    if (empty($otherText)) jsonError('Please specify the reason for your duplicate request.');
+                    $form['duplicate_reason'] = 'Other: ' . $otherText;
+                } else {
+                    $form['duplicate_reason'] = $reason;
+                }
+            } elseif ($service === 'Lost / Damaged PAN') {
+                // PAN is optional for Lost/Damaged
+                $pan = strtoupper(trim($_POST['existing_pan'] ?? ''));
+                if (!empty($pan) && !preg_match('/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/', $pan)) {
+                    jsonError('If provided, PAN number must be a valid 10-character format (e.g. ABCDE1234F).');
+                }
+                $form['existing_pan'] = !empty($pan) ? $pan : null;
+                $lostReason = strip_tags(trim($_POST['lost_reason'] ?? ''));
+                if (!in_array($lostReason, ['Lost', 'Damaged'], true)) {
+                    jsonError('Please select whether the PAN card was Lost or Damaged.');
+                }
+                $form['lost_reason'] = $lostReason;
+            } elseif ($service === 'PAN 2.0 with QR') {
                 $pan = strtoupper(trim($_POST['existing_pan'] ?? ''));
                 if (!preg_match('/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/', $pan)) {
                     jsonError('Enter a valid 10-character PAN number.');
@@ -236,6 +266,7 @@ function handleDocumentUploads(array &$form): void {
         $uploads['photo']          = ['types' => $imageTypes, 'required' => true,  'prefix' => 'photo_'];
         $uploads['signature_file'] = ['types' => $imageTypes, 'required' => true,  'prefix' => 'sig_'];
         $uploads['id_proof']       = ['types' => $docTypes,   'required' => true,  'prefix' => 'id_'];
+        $uploads['address_proof']  = ['types' => $docTypes,   'required' => true,  'prefix' => 'addr_'];
     } else {
         $uploads['photo']          = ['types' => $imageTypes, 'required' => true,  'prefix' => 'photo_'];
         $uploads['aadhaar_file']   = ['types' => $docTypes,   'required' => true,  'prefix' => 'aadh_'];

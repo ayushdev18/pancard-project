@@ -154,22 +154,89 @@ function renderStep2(service) {
             </div>`;
 
     } else if (['Duplicate PAN Card', 'Lost / Damaged PAN'].includes(service)) {
-        const label = service === 'Lost / Damaged PAN' ? 'Lost / Damaged' : 'Duplicate';
-        body.innerHTML = `
-            <div class="row g-3">
-                <div class="col-md-6">
-                    <label class="form-label req">Existing PAN Number</label>
-                    <input type="text" class="form-control text-uppercase" name="existing_pan" id="existing_pan"
-                           placeholder="E.g. ABCDE1234F" maxlength="10" required>
-                    <div class="form-text">Enter your current PAN number for ${label} request</div>
-                </div>
-                <div class="col-12">
-                    <div class="info-box">
-                        <i class="fa-solid fa-circle-info me-2"></i>
-                        A new PAN card with the same details will be issued. Ensure your PAN number is correct.
+        if (service === 'Duplicate PAN Card') {
+            body.innerHTML = `
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label req">Existing PAN Number</label>
+                        <input type="text" class="form-control text-uppercase" name="existing_pan" id="existing_pan"
+                               placeholder="E.g. ABCDE1234F" maxlength="10" required>
+                        <div class="form-text">Enter your current PAN card number</div>
                     </div>
-                </div>
-            </div>`;
+                    <div class="col-md-6">
+                        <label class="form-label req">Reason for Duplicate</label>
+                        <select class="form-select" name="duplicate_reason" id="duplicate_reason" required>
+                            <option value="">-- Select Reason --</option>
+                            <option value="Lost">Lost</option>
+                            <option value="Damaged">Damaged</option>
+                            <option value="Theft">Theft</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div class="col-12" id="duplicate_reason_other_wrap" style="display:none;">
+                        <label class="form-label req">Please Specify Reason</label>
+                        <input type="text" class="form-control" name="duplicate_reason_other" id="duplicate_reason_other"
+                               placeholder="Describe reason for duplicate request">
+                    </div>
+                    <div class="col-12">
+                        <div class="info-box">
+                            <i class="fa-solid fa-circle-info me-2"></i>
+                            A new PAN card with the same details will be issued. Ensure your PAN number is correct.
+                        </div>
+                    </div>
+                </div>`;
+            // Conditional Other text box
+            const reasonSel = document.getElementById('duplicate_reason');
+            if (reasonSel) {
+                reasonSel.addEventListener('change', () => {
+                    const wrap = document.getElementById('duplicate_reason_other_wrap');
+                    if (wrap) wrap.style.display = reasonSel.value === 'Other' ? 'block' : 'none';
+                });
+            }
+        } else {
+            // Lost / Damaged PAN
+            body.innerHTML = `
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Existing PAN Number <span class="text-muted">(if known)</span></label>
+                        <input type="text" class="form-control text-uppercase" name="existing_pan" id="existing_pan"
+                               placeholder="E.g. ABCDE1234F" maxlength="10">
+                        <div class="form-text">Leave blank if PAN number is not known</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label req">Type of Replacement</label>
+                        <div class="d-flex gap-4 mt-2">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="lost_reason" id="lost_reason_lost" value="Lost" required>
+                                <label class="form-check-label" for="lost_reason_lost"><i class="fa-solid fa-triangle-exclamation me-1 text-warning"></i>Lost</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="lost_reason" id="lost_reason_damaged" value="Damaged">
+                                <label class="form-check-label" for="lost_reason_damaged"><i class="fa-solid fa-file-circle-xmark me-1 text-danger"></i>Damaged</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12" id="fir_advisory" style="display:none;">
+                        <div class="info-box" style="border-color:#f0ad4e;background:#fffaed;">
+                            <i class="fa-solid fa-shield-halved me-2 text-warning"></i>
+                            <strong>FIR Recommended:</strong> For lost PAN cards, filing a police FIR is strongly advised. Please upload a copy in the document step.
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="info-box">
+                            <i class="fa-solid fa-circle-info me-2"></i>
+                            Your PAN number details will be retrieved via your uploaded Identity Proof if PAN number is unknown.
+                        </div>
+                    </div>
+                </div>`;
+            // FIR advisory toggle
+            document.querySelectorAll('input[name="lost_reason"]').forEach(radio => {
+                radio.addEventListener('change', () => {
+                    const fir = document.getElementById('fir_advisory');
+                    if (fir) fir.style.display = radio.value === 'Lost' ? 'block' : 'none';
+                });
+            });
+        }
 
     } else if (service === 'Minor to Major PAN') {
         body.innerHTML = `
@@ -274,15 +341,29 @@ function validateStep(step) {
         const service = getSelectedService();
 
         const panInput = document.getElementById('existing_pan');
-        if (panInput && ['PAN Card Correction', 'Duplicate PAN Card', 'Lost / Damaged PAN', 'Minor to Major PAN', 'PAN After Marriage'].includes(service)) {
+
+        // PAN validation — required for most services, optional for Lost/Damaged
+        if (panInput) {
             const panVal = panInput.value.trim().toUpperCase();
-            if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(panVal)) {
-                showAlert('Please enter a valid 10-character PAN number (e.g. ABCDE1234F).');
-                panInput.classList.add('is-invalid');
-                panInput.focus();
-                return false;
+            const panRequired = ['PAN Card Correction', 'Duplicate PAN Card', 'Minor to Major PAN', 'PAN After Marriage'].includes(service);
+            if (panRequired) {
+                if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(panVal)) {
+                    showAlert('Please enter a valid 10-character PAN number (e.g. ABCDE1234F).');
+                    panInput.classList.add('is-invalid');
+                    panInput.focus();
+                    return false;
+                }
+                panInput.classList.remove('is-invalid');
+            } else if (service === 'Lost / Damaged PAN' && panVal.length > 0) {
+                // Optional — if provided must be valid format
+                if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(panVal)) {
+                    showAlert('If provided, PAN number must be a valid 10-character format (e.g. ABCDE1234F).');
+                    panInput.classList.add('is-invalid');
+                    panInput.focus();
+                    return false;
+                }
+                panInput.classList.remove('is-invalid');
             }
-            panInput.classList.remove('is-invalid');
         }
 
         if (service === 'PAN Card Correction') {
@@ -291,6 +372,20 @@ function validateStep(step) {
                 showAlert('Please select at least one field you want to correct.');
                 return false;
             }
+        }
+
+        if (service === 'Duplicate PAN Card') {
+            const reason = document.getElementById('duplicate_reason')?.value;
+            if (!reason) { showAlert('Please select a reason for the duplicate PAN request.'); return false; }
+            if (reason === 'Other') {
+                const otherText = document.getElementById('duplicate_reason_other')?.value.trim();
+                if (!otherText) { showAlert('Please specify the reason for your duplicate PAN request.'); return false; }
+            }
+        }
+
+        if (service === 'Lost / Damaged PAN') {
+            const lostRadio = document.querySelector('input[name="lost_reason"]:checked');
+            if (!lostRadio) { showAlert('Please select whether the PAN card was Lost or Damaged.'); return false; }
         }
 
         if (service === 'Minor to Major PAN') {
@@ -308,290 +403,208 @@ function validateStep(step) {
 
         if (service === 'PAN After Marriage') {
             const prev = document.getElementById('previous_name')?.value.trim();
+            const currentName = document.getElementById('full_name')?.value.trim();
             if (!prev) { showAlert('Please enter your name before marriage.'); return false; }
-        }
-        return true;
-    }
-
-    if (step === 3) {
-        const name = document.getElementById('full_name')?.value.trim();
-        const dob = document.getElementById('dob')?.value;
-        const gen = document.getElementById('gender')?.value;
-        const aadh = document.getElementById('aadhaar')?.value.replace(/\D/g, '');
-
-        if (!name) { showAlert('Full name is required.'); return false; }
-        if (!dob) { showAlert('Date of birth is required.'); return false; }
-        if (!gen) { showAlert('Please select gender.'); return false; }
-        if (aadh.length !== 12) { showAlert('Aadhaar number must be exactly 12 digits.'); return false; }
-        return true;
-    }
-
-    if (step === 4) {
-        // Optional step — no mandatory validation
-        return true;
-    }
-
-    if (step === 5) {
-        const addr1 = document.getElementById('address_line1')?.value.trim();
-        const city = document.getElementById('city')?.value.trim();
-        const state = document.getElementById('state')?.value;
-        const pincode = document.getElementById('pincode')?.value.replace(/\D/, '');
-
-        if (!addr1) { showAlert('Address Line 1 is required.'); return false; }
-        if (!city) { showAlert('City / Town is required.'); return false; }
-        if (!state) { showAlert('Please select a state.'); return false; }
-        if (pincode.length !== 6) { showAlert('PIN code must be exactly 6 digits.'); return false; }
-        return true;
-    }
-
-    if (step === 6) {
-        const mobile = document.getElementById('mobile')?.value.replace(/\D/, '');
-        const email = document.getElementById('email')?.value.trim();
-
-        if (mobile.length !== 10) { showAlert('Mobile number must be 10 digits.'); return false; }
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showAlert('Please enter a valid email address.'); return false; }
-        return true;
-    }
-
-    if (step === 7) {
-        const service = getSelectedService();
-
-        const hasFile = (inputId, previewId) => {
-            const input = document.getElementById(inputId);
-            const preview = document.getElementById(previewId);
-            return (input && input.files[0]) || (preview && preview.classList.contains('has-file'));
-        };
-
-        if (!hasFile('photoInput', 'previewPhoto') && service !== 'PAN Card Correction') {
-            showAlert('Applicant photo is required.'); return false;
-        }
-
-        if (service === 'Apply New PAN Card') {
-            if (!hasFile('aadhaarInput', 'previewAadhaar')) { showAlert('Aadhaar copy is required.'); return false; }
-            if (!hasFile('sigInput', 'previewSig')) { showAlert('Signature is required.'); return false; }
-        } else if (service === 'PAN Card Correction') {
-            if (!hasFile('panCopyInput', 'previewPanCopy')) { showAlert('Existing PAN copy is required.'); return false; }
-            if (!hasFile('idProofInput', 'previewIdProof')) { showAlert('Proof of Identity is required.'); return false; }
-            if (!hasFile('suppInput', 'previewSupp')) { showAlert('Supporting document is required.'); return false; }
-        } else if (service === 'Minor to Major PAN') {
-            if (!hasFile('birthInput', 'previewBirth')) { showAlert('Birth certificate is required.'); return false; }
-            if (!hasFile('guardianAadhaarInput', 'previewGuardianAadhaar')) { showAlert('Guardian Aadhaar is required.'); return false; }
-            if (!hasFile('sigInput', 'previewSig')) { showAlert('Signature is required.'); return false; }
-        } else if (service === 'Duplicate PAN Card') {
-            if (!hasFile('idProofInput', 'previewIdProof')) { showAlert('Proof of Identity is required.'); return false; }
-            if (!hasFile('addressProofInput', 'previewAddressProof')) { showAlert('Address Proof is required.'); return false; }
-        } else if (service === 'Lost / Damaged PAN') {
-            if (!hasFile('idProofInput', 'previewIdProof')) { showAlert('Proof of Identity is required.'); return false; }
-            if (!hasFile('aadhaarInput', 'previewAadhaar')) { showAlert('Aadhaar copy is required.'); return false; }
-        } else if (service === 'PAN After Marriage') {
-            if (!hasFile('marriageCertInput', 'previewMarriageCert')) { showAlert('Marriage Certificate is required.'); return false; }
-            if (!hasFile('idProofInput', 'previewIdProof')) { showAlert('Proof of Identity is required.'); return false; }
-        } else if (service === 'PAN 2.0 with QR Code') {
-            if (!hasFile('sigInput', 'previewSig')) { showAlert('Signature is required.'); return false; }
-            if (!hasFile('idProofInput', 'previewIdProof')) { showAlert('Proof of Identity is required.'); return false; }
-        }
-
-        return true;
-    }
-
-    if (step === 8) {
-        const decl = document.getElementById('declarationCheck');
-        if (!decl?.checked) { showAlert('Please accept the declaration to submit.'); return false; }
-        return true;
-    }
-
-    return true;
-}
-
-// ════════════════════════════════════════════════════════════════
-//  COLLECT STEP DATA → FormData
-// ════════════════════════════════════════════════════════════════
-function collectStepData(step) {
-    const fd = new FormData();
-    fd.append('csrf_token', csrfToken);
-    fd.append('action', 'save_step');
-    fd.append('step', step);
-
-    if (step === 1) {
-        fd.append('service_type', getSelectedService());
-    }
-
-    if (step === 2 && !isStep2Skipped) {
-        ['existing_pan', 'guardian_name', 'guardian_relation', 'guardian_pan', 'guardian_dob', 'previous_name'].forEach(name => {
-            const el = document.getElementById(name);
-            if (el) fd.append(name, el.value);
-        });
-        document.querySelectorAll('input[name="change_fields[]"]:checked').forEach(cb => {
-            fd.append('change_fields[]', cb.value);
-        });
-    }
-
-    if (step === 3) {
-        ['full_name', 'dob', 'gender', 'aadhaar', 'nationality'].forEach(name => {
-            const el = document.getElementById(name) || document.querySelector(`[name="${name}"]`);
-            if (el) fd.append(name, el.value);
-        });
-    }
-
-    if (step === 4) {
-        ['father_name', 'mother_name', 'spouse_name', 'guardian_address'].forEach(name => {
-            const el = document.getElementById(name);
-            if (el) fd.append(name, el.value);
-        });
-    }
-
-    if (step === 5) {
-        ['address_line1', 'address_line2', 'city', 'state', 'pincode', 'country'].forEach(name => {
-            const el = document.getElementById(name);
-            if (el) fd.append(name, el.value);
-        });
-    }
-
-    if (step === 6) {
-        ['mobile', 'alt_mobile', 'email', 'whatsapp_no'].forEach(name => {
-            const el = document.getElementById(name);
-            if (el) fd.append(name, el.value);
-        });
-    }
-
-    if (step === 7) {
-        ['photoInput', 'aadhaarInput', 'sigInput', 'panCopyInput', 'suppInput', 'birthInput', 'guardianAadhaarInput', 'idProofInput', 'addressProofInput', 'proofOfLossInput', 'marriageCertInput'].forEach(id => {
-            const el = document.getElementById(id);
-            if (el?.files[0]) {
-                const fieldName = el.name;
-                fd.append(fieldName, el.files[0]);
+            if (currentName && prev && currentName.toLowerCase() === prev.toLowerCase()) {
+                showAlert('Current name and previous name must be different.'); return false;
             }
-        });
+        }
+        return true;
     }
 
-    return fd;
-}
 
-// ════════════════════════════════════════════════════════════════
-//  SAVE STEP TO SERVER (Session)
-// ════════════════════════════════════════════════════════════════
-async function saveStepToSession(step) {
-    // Step 2 skip — no server call needed, just advance
-    if (step === 2 && isStep2Skipped) return true;
+    // ════════════════════════════════════════════════════════════════
+    //  COLLECT STEP DATA → FormData
+    // ════════════════════════════════════════════════════════════════
+    function collectStepData(step) {
+        const fd = new FormData();
+        fd.append('csrf_token', csrfToken);
+        fd.append('action', 'save_step');
+        fd.append('step', step);
 
-    const fd = collectStepData(step);
+        if (step === 1) {
+            fd.append('service_type', getSelectedService());
+        }
 
-    try {
-        const res = await fetch('step_handler.php', { method: 'POST', body: fd });
-        const data = await res.json();
+        if (step === 2 && !isStep2Skipped) {
+            ['existing_pan', 'guardian_name', 'guardian_relation', 'guardian_pan', 'guardian_dob', 'previous_name', 'duplicate_reason', 'duplicate_reason_other'].forEach(name => {
+                const el = document.getElementById(name);
+                if (el) fd.append(name, el.value);
+            });
+            // Lost/Damaged PAN — radio buttons
+            const lostRadio = document.querySelector('input[name="lost_reason"]:checked');
+            if (lostRadio) fd.append('lost_reason', lostRadio.value);
+            document.querySelectorAll('input[name="change_fields[]"]:checked').forEach(cb => {
+                fd.append('change_fields[]', cb.value);
+            });
+        }
 
-        if (data.status !== 'ok') {
-            showAlert(data.message || 'An error occurred. Please try again.');
+        if (step === 3) {
+            ['full_name', 'dob', 'gender', 'aadhaar', 'nationality'].forEach(name => {
+                const el = document.getElementById(name) || document.querySelector(`[name="${name}"]`);
+                if (el) fd.append(name, el.value);
+            });
+        }
+
+        if (step === 4) {
+            ['father_name', 'mother_name', 'spouse_name', 'guardian_address'].forEach(name => {
+                const el = document.getElementById(name);
+                if (el) fd.append(name, el.value);
+            });
+        }
+
+        if (step === 5) {
+            ['address_line1', 'address_line2', 'city', 'state', 'pincode', 'country'].forEach(name => {
+                const el = document.getElementById(name);
+                if (el) fd.append(name, el.value);
+            });
+        }
+
+        if (step === 6) {
+            ['mobile', 'alt_mobile', 'email', 'whatsapp_no'].forEach(name => {
+                const el = document.getElementById(name);
+                if (el) fd.append(name, el.value);
+            });
+        }
+
+        if (step === 7) {
+            ['photoInput', 'aadhaarInput', 'sigInput', 'panCopyInput', 'suppInput', 'birthInput', 'guardianAadhaarInput', 'idProofInput', 'addressProofInput', 'proofOfLossInput', 'marriageCertInput'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el?.files[0]) {
+                    const fieldName = el.name;
+                    fd.append(fieldName, el.files[0]);
+                }
+            });
+        }
+
+        return fd;
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    //  SAVE STEP TO SERVER (Session)
+    // ════════════════════════════════════════════════════════════════
+    async function saveStepToSession(step) {
+        // Step 2 skip — no server call needed, just advance
+        if (step === 2 && isStep2Skipped) return true;
+
+        const fd = collectStepData(step);
+
+        try {
+            const res = await fetch('step_handler.php', { method: 'POST', body: fd });
+            const data = await res.json();
+
+            if (data.status !== 'ok') {
+                showAlert(data.message || 'An error occurred. Please try again.');
+                return false;
+            }
+            return true;
+        } catch (e) {
+            showAlert('Network error. Please check your connection and try again.');
             return false;
         }
-        return true;
-    } catch (e) {
-        showAlert('Network error. Please check your connection and try again.');
-        return false;
-    }
-}
-
-// ════════════════════════════════════════════════════════════════
-//  NAVIGATION
-// ════════════════════════════════════════════════════════════════
-async function nextStep() {
-    if (!validateStep(currentStep)) return;
-
-    nextBtn.disabled = true;
-    nextBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving...';
-
-    const saved = await saveStepToSession(currentStep);
-    nextBtn.disabled = false;
-    nextBtn.innerHTML = 'Next Step <i class="fa-solid fa-arrow-right ms-2"></i>';
-
-    if (!saved) return;
-
-    let nextStepNum = currentStep + 1;
-
-    // Skip Step 2 logic
-    if (nextStepNum === 2 && isStep2Skipped) {
-        nextStepNum = 3;
     }
 
-    showStep(nextStepNum);
-}
+    // ════════════════════════════════════════════════════════════════
+    //  NAVIGATION
+    // ════════════════════════════════════════════════════════════════
+    async function nextStep() {
+        if (!validateStep(currentStep)) return;
 
-function prevStep() {
-    let prevStepNum = currentStep - 1;
+        nextBtn.disabled = true;
+        nextBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving...';
 
-    // Skip Step 2 logic going backward
-    if (prevStepNum === 2 && isStep2Skipped) {
-        prevStepNum = 1;
+        const saved = await saveStepToSession(currentStep);
+        nextBtn.disabled = false;
+        nextBtn.innerHTML = 'Next Step <i class="fa-solid fa-arrow-right ms-2"></i>';
+
+        if (!saved) return;
+
+        let nextStepNum = currentStep + 1;
+
+        // Skip Step 2 logic
+        if (nextStepNum === 2 && isStep2Skipped) {
+            nextStepNum = 3;
+        }
+
+        showStep(nextStepNum);
     }
 
-    if (prevStepNum >= 1) showStep(prevStepNum);
-}
+    function prevStep() {
+        let prevStepNum = currentStep - 1;
 
-// ════════════════════════════════════════════════════════════════
-//  FILE UPLOAD PREVIEWS
-// ════════════════════════════════════════════════════════════════
-function initFileUploads() {
-    document.querySelectorAll('.upload-input').forEach(input => {
-        input.addEventListener('change', function () {
-            const previewId = this.dataset.preview;
-            const previewEl = document.getElementById(previewId);
-            const file = this.files[0];
+        // Skip Step 2 logic going backward
+        if (prevStepNum === 2 && isStep2Skipped) {
+            prevStepNum = 1;
+        }
 
-            if (!file) return;
+        if (prevStepNum >= 1) showStep(prevStepNum);
+    }
 
-            // Client-side size check (2MB)
-            if (file.size > 2 * 1024 * 1024) {
-                showAlert(`File "${file.name}" exceeds 2MB limit. Please choose a smaller file.`);
-                this.value = '';
-                return;
-            }
+    // ════════════════════════════════════════════════════════════════
+    //  FILE UPLOAD PREVIEWS
+    // ════════════════════════════════════════════════════════════════
+    function initFileUploads() {
+        document.querySelectorAll('.upload-input').forEach(input => {
+            input.addEventListener('change', function () {
+                const previewId = this.dataset.preview;
+                const previewEl = document.getElementById(previewId);
+                const file = this.files[0];
 
-            // Client-side type check
-            const allowed = ['image/jpeg', 'image/png', 'application/pdf'];
-            if (!allowed.includes(file.type)) {
-                showAlert(`Invalid file type for "${this.name}". Allowed: JPG, PNG, PDF.`);
-                this.value = '';
-                return;
-            }
+                if (!file) return;
 
-            clearAlert();
-            previewEl.classList.add('has-file');
+                // Client-side size check (2MB)
+                if (file.size > 2 * 1024 * 1024) {
+                    showAlert(`File "${file.name}" exceeds 2MB limit. Please choose a smaller file.`);
+                    this.value = '';
+                    return;
+                }
 
-            if (file.type.startsWith('image/')) {
-                const reader = new FileReader();
-                reader.onload = e => {
-                    previewEl.innerHTML = `<img src="${e.target.result}" class="preview-img" alt="Preview">`;
-                };
-                reader.readAsDataURL(file);
-            } else {
-                // PDF
-                previewEl.innerHTML = `
+                // Client-side type check
+                const allowed = ['image/jpeg', 'image/png', 'application/pdf'];
+                if (!allowed.includes(file.type)) {
+                    showAlert(`Invalid file type for "${this.name}". Allowed: JPG, PNG, PDF.`);
+                    this.value = '';
+                    return;
+                }
+
+                clearAlert();
+                previewEl.classList.add('has-file');
+
+                if (file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = e => {
+                        previewEl.innerHTML = `<img src="${e.target.result}" class="preview-img" alt="Preview">`;
+                    };
+                    reader.readAsDataURL(file);
+                } else {
+                    // PDF
+                    previewEl.innerHTML = `
                     <i class="fa-solid fa-file-pdf text-danger fa-2x"></i>
                     <span class="mt-1">${file.name}</span>
                     <span class="text-muted" style="font-size:.75rem">${(file.size / 1024).toFixed(1)} KB</span>`;
-            }
+                }
+            });
         });
-    });
-}
+    }
 
-// ════════════════════════════════════════════════════════════════
-//  REVIEW PAGE POPULATION
-// ════════════════════════════════════════════════════════════════
-async function populateReview() {
-    const container = document.getElementById('reviewContent');
-    if (!container) return;
+    // ════════════════════════════════════════════════════════════════
+    //  REVIEW PAGE POPULATION
+    // ════════════════════════════════════════════════════════════════
+    async function populateReview() {
+        const container = document.getElementById('reviewContent');
+        if (!container) return;
 
-    try {
-        const fd = new FormData();
-        fd.append('action', 'get_session');
-        fd.append('csrf_token', csrfToken);
-        const res = await fetch('step_handler.php', { method: 'POST', body: fd });
-        const resp = await res.json();
-        const d = resp.data || {};
+        try {
+            const fd = new FormData();
+            fd.append('action', 'get_session');
+            fd.append('csrf_token', csrfToken);
+            const res = await fetch('step_handler.php', { method: 'POST', body: fd });
+            const resp = await res.json();
+            const d = resp.data || {};
 
-        const changeFields = Array.isArray(d.change_fields) ? d.change_fields.join(', ') : (d.change_fields || '—');
+            const changeFields = Array.isArray(d.change_fields) ? d.change_fields.join(', ') : (d.change_fields || '—');
 
-        container.innerHTML = `
+            container.innerHTML = `
             <!-- Service -->
             <div class="review-section">
                 <div class="review-section-header">
@@ -688,154 +701,154 @@ async function populateReview() {
                 </div>
             </div>
         `;
-    } catch (e) {
-        container.innerHTML = '<div class="alert alert-warning">Could not load review data. Please go back and check your entries.</div>';
+        } catch (e) {
+            container.innerHTML = '<div class="alert alert-warning">Could not load review data. Please go back and check your entries.</div>';
+        }
     }
-}
 
-// ════════════════════════════════════════════════════════════════
-//  RENDER STEP 7 (DYNAMIC DOCUMENTS)
-// ════════════════════════════════════════════════════════════════
-function renderStep7() {
-    const service = getSelectedService();
-    // Reset all
-    const allCards = ['doc_photo', 'doc_aadhaar', 'doc_signature', 'doc_pan_copy', 'doc_supporting', 'doc_birth', 'doc_guardian_aadhaar', 'doc_id_proof', 'doc_address_proof', 'doc_proof_of_loss', 'doc_marriage_certificate'];
-    allCards.forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.style.display = 'none';
-    });
+    // ════════════════════════════════════════════════════════════════
+    //  RENDER STEP 7 (DYNAMIC DOCUMENTS)
+    // ════════════════════════════════════════════════════════════════
+    function renderStep7() {
+        const service = getSelectedService();
+        // Reset all
+        const allCards = ['doc_photo', 'doc_aadhaar', 'doc_signature', 'doc_pan_copy', 'doc_supporting', 'doc_birth', 'doc_guardian_aadhaar', 'doc_id_proof', 'doc_address_proof', 'doc_proof_of_loss', 'doc_marriage_certificate'];
+        allCards.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.style.display = 'none';
+        });
 
-    // Show appropriate cards based on service
-    if (service === 'Apply New PAN Card') {
-        ['doc_photo', 'doc_aadhaar', 'doc_signature'].forEach(id => document.getElementById(id).style.display = 'block');
-    } else if (service === 'PAN Card Correction') {
-        ['doc_photo', 'doc_signature', 'doc_pan_copy', 'doc_id_proof', 'doc_supporting'].forEach(id => document.getElementById(id).style.display = 'block');
-    } else if (service === 'Minor to Major PAN') {
-        ['doc_photo', 'doc_signature', 'doc_birth', 'doc_guardian_aadhaar'].forEach(id => document.getElementById(id).style.display = 'block');
-    } else if (service === 'Duplicate PAN Card') {
-        ['doc_id_proof', 'doc_address_proof', 'doc_pan_copy'].forEach(id => document.getElementById(id).style.display = 'block');
-    } else if (service === 'Lost / Damaged PAN') {
-        ['doc_id_proof', 'doc_photo', 'doc_aadhaar', 'doc_proof_of_loss'].forEach(id => document.getElementById(id).style.display = 'block');
-    } else if (service === 'PAN After Marriage') {
-        ['doc_marriage_certificate', 'doc_id_proof', 'doc_pan_copy'].forEach(id => document.getElementById(id).style.display = 'block');
-    } else if (service === 'PAN 2.0 with QR Code') {
-        ['doc_photo', 'doc_signature', 'doc_id_proof'].forEach(id => document.getElementById(id).style.display = 'block');
-    } else {
-        ['doc_photo', 'doc_aadhaar', 'doc_signature', 'doc_pan_copy'].forEach(id => document.getElementById(id).style.display = 'block');
+        // Show appropriate cards based on service
+        if (service === 'Apply New PAN Card') {
+            ['doc_photo', 'doc_aadhaar', 'doc_signature'].forEach(id => document.getElementById(id).style.display = 'block');
+        } else if (service === 'PAN Card Correction') {
+            ['doc_photo', 'doc_signature', 'doc_pan_copy', 'doc_id_proof', 'doc_supporting'].forEach(id => document.getElementById(id).style.display = 'block');
+        } else if (service === 'Minor to Major PAN') {
+            ['doc_photo', 'doc_signature', 'doc_birth', 'doc_guardian_aadhaar'].forEach(id => document.getElementById(id).style.display = 'block');
+        } else if (service === 'Duplicate PAN Card') {
+            ['doc_id_proof', 'doc_address_proof', 'doc_pan_copy'].forEach(id => document.getElementById(id).style.display = 'block');
+        } else if (service === 'Lost / Damaged PAN') {
+            ['doc_id_proof', 'doc_photo', 'doc_aadhaar', 'doc_proof_of_loss'].forEach(id => document.getElementById(id).style.display = 'block');
+        } else if (service === 'PAN After Marriage') {
+            ['doc_marriage_certificate', 'doc_id_proof', 'doc_pan_copy'].forEach(id => document.getElementById(id).style.display = 'block');
+        } else if (service === 'PAN 2.0 with QR Code') {
+            ['doc_photo', 'doc_signature', 'doc_id_proof', 'doc_address_proof'].forEach(id => document.getElementById(id).style.display = 'block');
+        } else {
+            ['doc_photo', 'doc_aadhaar', 'doc_signature', 'doc_pan_copy'].forEach(id => document.getElementById(id).style.display = 'block');
+        }
     }
-}
 
-function rv(label, val) {
-    return `<div class="review-field">
+    function rv(label, val) {
+        return `<div class="review-field">
         <div class="review-field-label">${label}</div>
         <div class="review-field-value">${val || '<span class="text-muted">—</span>'}</div>
     </div>`;
-}
-function rvFile(label, val) {
-    const icon = val
-        ? `<span class="text-success"><i class="fa-solid fa-circle-check me-1"></i>Uploaded</span>`
-        : `<span class="text-muted">Not uploaded</span>`;
-    return `<div class="review-field">
+    }
+    function rvFile(label, val) {
+        const icon = val
+            ? `<span class="text-success"><i class="fa-solid fa-circle-check me-1"></i>Uploaded</span>`
+            : `<span class="text-muted">Not uploaded</span>`;
+        return `<div class="review-field">
         <div class="review-field-label">${label}</div>
         <div class="review-field-value">${icon}</div>
     </div>`;
-}
-function formatDate(d) {
-    if (!d) return '';
-    const [y, m, dd] = d.split('-');
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return `${dd} ${months[parseInt(m) - 1]} ${y}`;
-}
-function maskAadhaar(a) {
-    if (!a || a.length < 4) return a || '';
-    return 'XXXX XXXX ' + a.slice(-4);
-}
+    }
+    function formatDate(d) {
+        if (!d) return '';
+        const [y, m, dd] = d.split('-');
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        return `${dd} ${months[parseInt(m) - 1]} ${y}`;
+    }
+    function maskAadhaar(a) {
+        if (!a || a.length < 4) return a || '';
+        return 'XXXX XXXX ' + a.slice(-4);
+    }
 
-// ════════════════════════════════════════════════════════════════
-//  JUMP TO STEP (from review edit links)
-// ════════════════════════════════════════════════════════════════
-function jumpToStep(step, event) {
-    if (event) event.preventDefault();
-    showStep(step);
-}
+    // ════════════════════════════════════════════════════════════════
+    //  JUMP TO STEP (from review edit links)
+    // ════════════════════════════════════════════════════════════════
+    function jumpToStep(step, event) {
+        if (event) event.preventDefault();
+        showStep(step);
+    }
 
-// ════════════════════════════════════════════════════════════════
-//  FINAL SUBMIT
-// ════════════════════════════════════════════════════════════════
-async function submitApplication() {
-    if (!validateStep(8)) return;
+    // ════════════════════════════════════════════════════════════════
+    //  FINAL SUBMIT
+    // ════════════════════════════════════════════════════════════════
+    async function submitApplication() {
+        if (!validateStep(8)) return;
 
-    submitBtn.disabled = true;
-    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Submitting...';
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Submitting...';
 
-    const fd = new FormData();
-    fd.append('csrf_token', csrfToken);
-    fd.append('action', 'submit');
+        const fd = new FormData();
+        fd.append('csrf_token', csrfToken);
+        fd.append('action', 'submit');
 
-    try {
-        const res = await fetch('step_handler.php', { method: 'POST', body: fd });
-        const data = await res.json();
+        try {
+            const res = await fetch('step_handler.php', { method: 'POST', body: fd });
+            const data = await res.json();
 
-        if (data.status === 'ok') {
-            document.getElementById('modalAckNo').textContent = data.ack_no || '—';
-            const receiptBtn = document.getElementById('downloadReceiptBtn');
-            if (receiptBtn) receiptBtn.href = 'receipt.php?ack=' + data.ack_no;
-            successModal?.show();
-        } else {
-            showAlert(data.message || 'Submission failed. Please try again.');
+            if (data.status === 'ok') {
+                document.getElementById('modalAckNo').textContent = data.ack_no || '—';
+                const receiptBtn = document.getElementById('downloadReceiptBtn');
+                if (receiptBtn) receiptBtn.href = 'receipt.php?ack=' + data.ack_no;
+                successModal?.show();
+            } else {
+                showAlert(data.message || 'Submission failed. Please try again.');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane me-2"></i>Submit Application';
+            }
+        } catch (e) {
+            showAlert('Network error. Please check your connection and try again.');
             submitBtn.disabled = false;
             submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane me-2"></i>Submit Application';
         }
-    } catch (e) {
-        showAlert('Network error. Please check your connection and try again.');
-        submitBtn.disabled = false;
-        submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane me-2"></i>Submit Application';
     }
-}
 
-// ════════════════════════════════════════════════════════════════
-//  STEP 1 → STEP 2 TRANSITION HOOK
-// ════════════════════════════════════════════════════════════════
-// Called when transitioning FROM step 1, prepopulate step 2
-function onArrivingAtStep2() {
-    const service = getSelectedService();
-    renderStep2(service);
-}
+    // ════════════════════════════════════════════════════════════════
+    //  STEP 1 → STEP 2 TRANSITION HOOK
+    // ════════════════════════════════════════════════════════════════
+    // Called when transitioning FROM step 1, prepopulate step 2
+    function onArrivingAtStep2() {
+        const service = getSelectedService();
+        renderStep2(service);
+    }
 
-// Patch showStep to trigger hooks
-const _origShow = showStep;
+    // Patch showStep to trigger hooks
+    const _origShow = showStep;
 
-// ════════════════════════════════════════════════════════════════
-//  AADHAAR INPUT — digits only
-// ════════════════════════════════════════════════════════════════
-function initNumericOnly() {
-    ['aadhaar', 'mobile', 'alt_mobile', 'whatsapp_no', 'pincode'].forEach(id => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.addEventListener('input', function () {
-            this.value = this.value.replace(/\D/g, '');
+    // ════════════════════════════════════════════════════════════════
+    //  AADHAAR INPUT — digits only
+    // ════════════════════════════════════════════════════════════════
+    function initNumericOnly() {
+        ['aadhaar', 'mobile', 'alt_mobile', 'whatsapp_no', 'pincode'].forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.addEventListener('input', function () {
+                this.value = this.value.replace(/\D/g, '');
+            });
         });
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    //  INIT
+    // ════════════════════════════════════════════════════════════════
+    document.addEventListener('DOMContentLoaded', () => {
+        initServiceGrid();
+        initFileUploads();
+        initNumericOnly();
+
+        // Wire up nav buttons
+        nextBtn?.addEventListener('click', async () => {
+            if (currentStep === 1) {
+                renderStep2(getSelectedService());
+            }
+            await nextStep();
+        });
+        prevBtn?.addEventListener('click', prevStep);
+        submitBtn?.addEventListener('click', submitApplication);
+
+        // Initialize at step 1
+        showStep(1);
     });
-}
-
-// ════════════════════════════════════════════════════════════════
-//  INIT
-// ════════════════════════════════════════════════════════════════
-document.addEventListener('DOMContentLoaded', () => {
-    initServiceGrid();
-    initFileUploads();
-    initNumericOnly();
-
-    // Wire up nav buttons
-    nextBtn?.addEventListener('click', async () => {
-        if (currentStep === 1) {
-            renderStep2(getSelectedService());
-        }
-        await nextStep();
-    });
-    prevBtn?.addEventListener('click', prevStep);
-    submitBtn?.addEventListener('click', submitApplication);
-
-    // Initialize at step 1
-    showStep(1);
-});

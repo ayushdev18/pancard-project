@@ -1,7 +1,7 @@
 <?php
 // public/login.php
 session_start();
-require_once __DIR__ . '/../app/models/User.php';
+require_once __DIR__ . '/../config/database.php'; // loads .env + constants
 
 // Redirect if already logged in
 if (isset($_SESSION['user_id'])) {
@@ -17,15 +17,18 @@ if (isset($_SESSION['user_id'])) {
 $error = '';
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    $email = trim($_POST['email'] ?? '');
-    $password = $_POST['password'] ?? '';
+    $email    = trim($_POST['email']    ?? '');
+    $password = trim($_POST['password'] ?? '');
 
     if (!empty($email) && !empty($password)) {
-        if ($email === 'sachinacz15@gmail.com' && $password === 'Sachin@12') {
-            // Set session variables
-            $_SESSION['user_id'] = 1; // Generic admin ID
-            $_SESSION['name'] = 'System Admin';
-            $_SESSION['role'] = 'admin';
+        // Compare against .env credentials (case-insensitive email)
+        $emailMatch    = strcasecmp($email, ADMIN_EMAIL) === 0;
+        $passwordMatch = ($password === ADMIN_PASSWORD);
+
+        if ($emailMatch && $passwordMatch) {
+            $_SESSION['user_id'] = 1;
+            $_SESSION['name']    = ADMIN_NAME;
+            $_SESSION['role']    = 'admin';
             header("Location: ../admin/dashboard.php");
             exit;
         } else {
