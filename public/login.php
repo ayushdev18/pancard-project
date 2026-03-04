@@ -21,18 +21,30 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $password = trim($_POST['password'] ?? '');
 
     if (!empty($email) && !empty($password)) {
-        // Compare against .env credentials (case-insensitive email)
-        $emailMatch    = strcasecmp($email, ADMIN_EMAIL) === 0;
-        $passwordMatch = ($password === ADMIN_PASSWORD);
+        try {
+            $conn = getDBConnection();
+            $stmt = $conn->prepare("SELECT id, name, password, role FROM users WHERE email = ? LIMIT 1");
+            $stmt->execute([$email]);
+            $user = $stmt->fetch();
 
-        if ($emailMatch && $passwordMatch) {
-            $_SESSION['user_id'] = 1;
-            $_SESSION['name']    = ADMIN_NAME;
-            $_SESSION['role']    = 'admin';
-            header("Location: ../admin/dashboard.php");
-            exit;
-        } else {
-            $error = 'Invalid email or password.';
+            if ($user && password_verify($password, $user['password'])) {
+                $_SESSION['user_id'] = $user['id'];
+                $_SESSION['name']    = $user['name'];
+                $_SESSION['role']    = $user['role'];
+                
+                if ($user['role'] === 'admin') {
+                    header("Location: ../admin/dashboard.php");
+                } else {
+                    // Operator dashboard wasn't created yet, so fallback to admin dashboard for now 
+                    // or wherever the operator portal lands
+                    header("Location: ../admin/dashboard.php");
+                }
+                exit;
+            } else {
+                $error = 'Invalid email or password.';
+            }
+        } catch (Exception $e) {
+            $error = 'Database error: ' . $e->getMessage();
         }
     } else {
         $error = 'Please enter both email and password.';

@@ -54,7 +54,21 @@ function renderFile($label, $filename) {
     </nav>
 
     <div class="container">
-        <h3 class="mb-4">Application Details: <?= htmlspecialchars($app['ack_no']) ?></h3>
+        <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 gap-2">
+            <h3 class="mb-0">Application Details: <?= htmlspecialchars($app['ack_no']) ?></h3>
+            <?php if (!empty($app['pdf_path'])): ?>
+            <div class="d-flex gap-2">
+                <a href="../public/download_pdf.php?file=<?= urlencode($app['pdf_path']) ?>&action=view" target="_blank"
+                   class="btn btn-outline-primary btn-sm">
+                    <i class="fa-solid fa-file-lines me-1"></i> View Form
+                </a>
+                <a href="../public/download_pdf.php?file=<?= urlencode($app['pdf_path']) ?>" target="_blank"
+                   class="btn btn-success btn-sm">
+                    <i class="fa-solid fa-download me-1"></i> Download PDF
+                </a>
+            </div>
+            <?php endif; ?>
+        </div>
         
         <div class="row">
             <div class="col-md-6">
@@ -131,6 +145,29 @@ function renderFile($label, $filename) {
                         <?= renderFile('Marriage Certificate', $app['marriage_certificate']) ?>
                     </div>
                 </div>
+
+                <!-- PAN Application Form PDF -->
+                <div class="section-card">
+                    <div class="section-header"><i class="fa-solid fa-file-pdf me-2 text-danger"></i>Generated PAN Form</div>
+                    <div class="section-body">
+                    <?php if (!empty($app['pdf_path'])): ?>
+                        <p class="text-muted small mb-2">Application form auto-generated on submission.</p>
+                        <div class="d-flex gap-2 flex-wrap">
+                            <a href="../public/download_pdf.php?file=<?= urlencode($app['pdf_path']) ?>&action=view" target="_blank"
+                               class="btn btn-outline-primary btn-sm">
+                                <i class="fa-solid fa-eye me-1"></i> View PDF
+                            </a>
+                            <a href="../public/download_pdf.php?file=<?= urlencode($app['pdf_path']) ?>" target="_blank"
+                               class="btn btn-success btn-sm">
+                                <i class="fa-solid fa-download me-1"></i> Download PDF
+                            </a>
+                        </div>
+                    <?php else: ?>
+                        <p class="text-muted small"><i class="fa-solid fa-circle-info me-1"></i>No form generated yet. Form is auto-generated on new submissions.</p>
+                    <?php endif; ?>
+                    </div>
+                </div>
+
             </div>
         </div>
     </div>

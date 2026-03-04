@@ -34,42 +34,74 @@ $states = [
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <link rel="stylesheet" href="assets/css/style.css">
     <link rel="stylesheet" href="assets/css/wizard.css">
+    <style>
+        /* ── Sticky Header ── */
+        .sticky-header { position: sticky; top: 0; z-index: 1050; }
+
+        .top-bar {
+            background: #0a1830; padding: 7px 0;
+            font-size: .78rem; color: rgba(255,255,255,.55);
+        }
+        .top-bar a { color: rgba(255,255,255,.55); text-decoration: none; }
+        .top-bar a:hover { color: #fff; }
+        .top-bar strong { color: rgba(255,255,255,.85); }
+
+        .main-nav {
+            background: #fff; padding: 10px 0;
+            box-shadow: 0 1px 0 #e2e8f0, 0 2px 12px rgba(0,0,0,.06);
+        }
+        .nav-logo-icon {
+            width: 38px; height: 38px;
+            background: linear-gradient(135deg,#f97316 0%,#f59e0b 100%);
+            border-radius: 9px; display: flex; align-items: center; justify-content: center;
+        }
+        .nav-logo-icon i { color: #fff; font-size: 1rem; }
+        .nav-logo-text strong { font-size: .92rem; color: #0b1f40; font-weight: 700; display: block; line-height: 1.2; }
+        .nav-logo-text span { font-size: .58rem; letter-spacing: .09em; color: #94a3b8; font-weight: 500; }
+        .main-nav .nav-link { color: #475569; font-weight: 500; font-size: .875rem; padding: 7px 13px; border-radius: 7px; transition: background .15s, color .15s; text-decoration: none; }
+        .main-nav .nav-link:hover { background: #eff6ff; color: #1a56db; }
+        .nav-link-active { background: #1a56db !important; color: #fff !important; }
+        .btn-get-started {
+            background: #1a56db; color: #fff !important; padding: 8px 18px; border-radius: 8px;
+            font-weight: 600; font-size: .875rem; text-decoration: none;
+            display: inline-flex; align-items: center; gap: 5px; transition: background .2s;
+        }
+        .btn-get-started:hover { background: #1e40af; }
+    </style>
 </head>
 <body class="apply-page">
 
-<!-- ── Navbar ──────────────────────────────────────────────────── -->
-<nav class="navbar navbar-expand-lg gov-navbar sticky-top">
-    <div class="container-fluid px-4">
-        <a class="navbar-brand d-flex align-items-center gap-2" href="index.php">
-            <div class="brand-icon"><i class="fa-solid fa-id-card"></i></div>
-            <div>
-                <div class="brand-name">PAN Card Services</div>
-                <div class="brand-tagline">QUICK • SECURE • RELIABLE</div>
-            </div>
-        </a>
-        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-        <div class="collapse navbar-collapse" id="navMain">
-            <ul class="navbar-nav ms-auto align-items-lg-center gap-1">
-                <li class="nav-item"><a class="nav-link" href="index.php">Home</a></li>
-                <li class="nav-item"><a class="nav-link active" href="apply.php">Apply Now</a></li>
-                <li class="nav-item"><a class="nav-link" href="track.php">Track Application</a></li>
-                <li class="nav-item"><a class="nav-link" href="#">Contact</a></li>
-                <li class="nav-item ms-2">
-                    <a class="btn btn-outline-primary btn-sm px-3" href="login.php">Login</a>
-                </li>
-            </ul>
+<!-- ══ STICKY HEADER ══ -->
+<div class="sticky-header">
+    <div class="top-bar">
+        <div class="container d-flex justify-content-between">
+            <span><i class="fa-solid fa-phone me-2" style="color:#f97316;font-size:.7rem;"></i>Helpline: <strong>7400408812</strong></span>
+            <a href="login.php"><i class="fa-solid fa-user-lock me-1"></i>Login</a>
         </div>
     </div>
-    <div class="helpline-bar d-none d-lg-flex align-items-center px-4">
-        <i class="fa-solid fa-phone-volume me-1"></i> 7400408812
-    </div>
-</nav>
-
-<!-- ── Helpline Strip ─────────────────────────────────────────── -->
-<div class="helpline-strip d-lg-none text-center py-1">
-    <i class="fa-solid fa-phone-volume me-1"></i> Helpline: 7400408812
+    <nav class="main-nav navbar navbar-expand-lg">
+        <div class="container d-flex align-items-center justify-content-between gap-3">
+            <a href="index.php" class="d-flex align-items-center gap-2 text-decoration-none">
+                <div class="nav-logo-icon"><i class="fa-solid fa-id-card"></i></div>
+                <div class="nav-logo-text">
+                    <strong>PAN Card Services</strong>
+                    <span>QUICK &bull; SECURE &bull; RELIABLE</span>
+                </div>
+            </a>
+            <button class="navbar-toggler border-0 d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+                <i class="fa-solid fa-bars" style="color:#475569;"></i>
+            </button>
+            <div class="collapse navbar-collapse d-lg-flex justify-content-end align-items-center gap-1" id="mainNav">
+                <a href="index.php"     class="nav-link">Home</a>
+                <a href="apply.php"     class="nav-link nav-link-active">Apply Now</a>
+                <a href="track.php"     class="nav-link">Track Application</a>
+                <a href="index.php#contact" class="nav-link">Contact</a>
+                <a href="apply.php" class="btn-get-started ms-lg-2 mt-2 mt-lg-0">
+                    Get Started <i class="fa-solid fa-chevron-right" style="font-size:.65rem;"></i>
+                </a>
+            </div>
+        </div>
+    </nav>
 </div>
 
 <!-- ── Step Indicator ─────────────────────────────────────────── -->
@@ -125,13 +157,11 @@ $states = [
                     <div class="service-grid" id="serviceGrid">
                         <?php
                         $services = [
-                            ['val'=>'Apply New PAN Card',   'icon'=>'fa-file-alt',      'label'=>'Apply New PAN Card',    'desc'=>'First-time application'],
-                            ['val'=>'PAN Card Correction',  'icon'=>'fa-pen-to-square', 'label'=>'PAN Card Correction',   'desc'=>'Update existing details'],
-                            ['val'=>'Duplicate PAN Card',   'icon'=>'fa-copy',          'label'=>'Duplicate PAN Card',    'desc'=>'Reprint existing PAN'],
-                            ['val'=>'Lost / Damaged PAN',   'icon'=>'fa-triangle-exclamation', 'label'=>'Lost / Damaged PAN', 'desc'=>'Replace lost card'],
-                            ['val'=>'Minor to Major PAN',   'icon'=>'fa-child-reaching','label'=>'Minor to Major PAN',    'desc'=>'Update on turning 18'],
-                            ['val'=>'PAN After Marriage',   'icon'=>'fa-heart',         'label'=>'PAN After Marriage',    'desc'=>'Update after marriage'],
-                            ['val'=>'PAN 2.0 with QR',      'icon'=>'fa-qrcode',        'label'=>'PAN 2.0 with QR Code',  'desc'=>'Upgrade to PAN 2.0'],
+                            ['val'=>'Duplicate PAN Card',   'icon'=>'fa-copy',                 'label'=>'Duplicate PAN Card',   'desc'=>'Reprint existing PAN'],
+                            ['val'=>'Lost / Damaged PAN',   'icon'=>'fa-triangle-exclamation', 'label'=>'Lost / Damaged PAN',   'desc'=>'Replace lost card'],
+                            ['val'=>'Minor to Major PAN',   'icon'=>'fa-child-reaching',       'label'=>'Minor to Major PAN',   'desc'=>'Update on turning 18'],
+                            ['val'=>'PAN After Marriage',   'icon'=>'fa-heart',                'label'=>'PAN After Marriage',   'desc'=>'Update after marriage'],
+                            ['val'=>'PAN 2.0 with QR',      'icon'=>'fa-qrcode',               'label'=>'PAN 2.0 with QR Code', 'desc'=>'Upgrade to PAN 2.0'],
                         ];
                         foreach ($services as $svc):
                             $active = ($form['service_type'] ?? '') === $svc['val'] ? 'selected' : '';
@@ -365,8 +395,82 @@ $states = [
             <div class="form-step" id="step7">
                 <div class="step-header">
                     <h4><i class="fa-solid fa-file-upload me-2 text-primary-blue"></i>Document Upload</h4>
-                    <p class="text-muted mb-0">Upload clear scanned copies. Max 2MB per file.</p>
+                    <p class="text-muted mb-0">Upload documents as per the categories below. Each file max 2MB.</p>
                 </div>
+
+                <!-- Document Requirements Info Panel -->
+                <div class="doc-info-panel mb-4">
+                    <div class="doc-info-toggle" id="docInfoToggle" onclick="toggleDocInfo()" style="cursor:pointer;">
+                        <span><i class="fa-solid fa-circle-info me-2 text-primary"></i><strong>Accepted Documents — Click to expand</strong></span>
+                        <i class="fa-solid fa-chevron-down text-muted" id="docInfoChevron"></i>
+                    </div>
+                    <div id="docInfoContent" style="display:none; padding: 16px 0 4px 0;">
+                        <div class="row g-3">
+                            <!-- Identity Proof -->
+                            <div class="col-md-6 col-lg-3">
+                                <div class="doc-cat-card">
+                                    <div class="doc-cat-title"><i class="fa-solid fa-id-card me-1 text-blue-500"></i>🪪 Identity Proof <small class="text-muted">(any one)</small></div>
+                                    <ul class="doc-cat-list">
+                                        <li>Aadhaar Card</li>
+                                        <li>Passport</li>
+                                        <li>Voter ID Card</li>
+                                        <li>Driving Licence</li>
+                                        <li>Ration Card (with photo)</li>
+                                        <li>Bank Certificate (branch manager signed)</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <!-- Address Proof -->
+                            <div class="col-md-6 col-lg-3">
+                                <div class="doc-cat-card">
+                                    <div class="doc-cat-title"><i class="fa-solid fa-house me-1 text-green-500"></i>🏠 Address Proof <small class="text-muted">(any one)</small></div>
+                                    <ul class="doc-cat-list">
+                                        <li>Aadhaar Card</li>
+                                        <li>Passport</li>
+                                        <li>Voter ID Card</li>
+                                        <li>Driving Licence</li>
+                                        <li>Bank Statement (last 3 months)</li>
+                                        <li>Electricity / Water / Gas Bill (last 3 months)</li>
+                                        <li>Post Office Passbook</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <!-- DOB Proof -->
+                            <div class="col-md-6 col-lg-3">
+                                <div class="doc-cat-card">
+                                    <div class="doc-cat-title"><i class="fa-solid fa-calendar me-1 text-orange-500"></i>📅 DOB Proof <small class="text-muted">(any one)</small></div>
+                                    <ul class="doc-cat-list">
+                                        <li>Aadhaar Card</li>
+                                        <li>Birth Certificate</li>
+                                        <li>10th Class Marksheet</li>
+                                        <li>Passport</li>
+                                        <li>Driving Licence</li>
+                                        <li>Marriage Certificate (for DOB)</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <!-- Photo & Signature -->
+                            <div class="col-md-6 col-lg-3">
+                                <div class="doc-cat-card">
+                                    <div class="doc-cat-title"><i class="fa-solid fa-camera me-1 text-purple-500"></i>📷 Photo & Signature</div>
+                                    <ul class="doc-cat-list">
+                                        <li><strong>Photo:</strong> JPG/PNG<br><span class="text-muted" style="font-size:11px;">200×230 px · 20–50 KB</span></li>
+                                        <li><strong>Signature:</strong> JPG/PNG<br><span class="text-muted" style="font-size:11px;">140×60 px · 10–20 KB</span></li>
+                                    </ul>
+                                    <div class="doc-pdf-spec mt-2">
+                                        <div class="fw-semibold mb-1" style="font-size:11px; color:#1a3773;">📄 PDF Documents</div>
+                                        <table style="font-size:11px; width:100%; border-collapse:collapse;">
+                                            <tr><td style="color:#555; padding:1px 0;">Format</td><td><strong>PDF only</strong></td></tr>
+                                            <tr><td style="color:#555; padding:1px 0;">Size</td><td><strong>300 KB – 1 MB</strong></td></tr>
+                                            <tr><td style="color:#555; padding:1px 0;">Pages</td><td><strong>Single or multi-page</strong></td></tr>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="step-body">
                     <div class="row g-4">
                         <!-- Applicant Photo -->

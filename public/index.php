@@ -154,23 +154,78 @@
            SERVICES SECTION
         ══════════════════════════════════════ */
         .services-section { padding: 64px 0; background: #f1f5fa; }
+
+        /* Featured Primary Cards */
+        .svc-featured-card {
+            background: #fff;
+            border-radius: 16px;
+            border: 2px solid #dde5f0;
+            padding: 2rem 1.6rem 1.6rem;
+            height: 100%;
+            text-align: center;
+            transition: box-shadow .25s, transform .25s, border-color .25s;
+            position: relative;
+            overflow: hidden;
+        }
+        .svc-featured-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 4px;
+            background: var(--gradient);
+        }
+        .svc-featured-card:hover { box-shadow: 0 12px 36px rgba(26,86,219,.15); transform: translateY(-4px); border-color: #93c5fd; }
+        .svc-featured-emoji { font-size: 3.5rem; line-height: 1; margin-bottom: 14px; display: block; filter: drop-shadow(0 3px 8px rgba(0,0,0,.12)); }
+        .svc-featured-card h4 { font-size: 1rem; font-weight: 800; color: var(--navy); margin-bottom: 6px; }
+        .svc-featured-card p { font-size: .8rem; color: var(--muted); line-height: 1.6; margin-bottom: 16px; }
+        .btn-svc-featured {
+            display: inline-flex; align-items: center; gap: 7px;
+            background: var(--blue); color: #fff !important;
+            text-decoration: none; padding: 10px 28px;
+            border-radius: 9px; font-size: .83rem; font-weight: 700;
+            letter-spacing: .02em; transition: background .2s, transform .15s;
+        }
+        .btn-svc-featured:hover { background: var(--blue-hover); transform: translateY(-1px); }
+        .svc-badge {
+            position: absolute; top: 14px; right: 14px;
+            background: #eff6ff; color: #1a56db;
+            font-size: .62rem; font-weight: 800;
+            padding: 3px 9px; border-radius: 20px;
+            letter-spacing: .04em; text-transform: uppercase;
+        }
+
+        /* Section divider label */
+        .svc-divider-label {
+            display: flex; align-items: center; gap: 14px;
+            margin: 36px 0 22px;
+        }
+        .svc-divider-label::before, .svc-divider-label::after {
+            content: ''; flex: 1;
+            border-top: 1.5px dashed #c7d5ea;
+        }
+        .svc-divider-label span {
+            font-size: .72rem; font-weight: 700;
+            color: #94a3b8; letter-spacing: .08em;
+            text-transform: uppercase; white-space: nowrap;
+        }
+
+        /* Other Services small cards */
         .service-card {
             background: #fff; border-radius: 14px;
-            padding: 1.3rem 1.15rem;
+            padding: 1.4rem 1rem 1.1rem;
             border: 1px solid #dde5f0;
             height: 100%;
+            text-align: center;
             transition: box-shadow .22s, transform .22s;
         }
-        .service-card:hover { box-shadow: 0 8px 28px rgba(26,86,219,.12); transform: translateY(-3px); }
-        .svc-icon-wrap {
-            width: 42px; height: 42px;
-            background: #eff6ff; border-radius: 10px;
-            display: flex; align-items: center; justify-content: center;
-            margin-bottom: 10px;
-        }
+        .service-card:hover { box-shadow: 0 8px 28px rgba(26,86,219,.10); transform: translateY(-3px); }
+        .svc-emoji { font-size: 2.5rem; line-height: 1; margin-bottom: 8px; display: block; filter: drop-shadow(0 2px 5px rgba(0,0,0,.08)); }
+        .svc-icon-wrap { width: 42px; height: 42px; background: #eff6ff; border-radius: 10px; display: flex; align-items: center; justify-content: center; margin: 0 auto 10px; }
         .svc-icon-wrap i { color: var(--blue); font-size: 1.1rem; }
-        .service-card h5 { font-size: .9rem; font-weight: 700; color: var(--navy); margin-bottom: 4px; }
-        .service-card p { font-size: .78rem; color: var(--muted); line-height: 1.55; margin-bottom: 10px; }
+        .service-card h5 { font-size: .84rem; font-weight: 700; color: var(--navy); margin-bottom: 4px; }
+        .service-card p { font-size: .73rem; color: var(--muted); line-height: 1.55; margin-bottom: 10px; }
+        .btn-svc-wrap { display: block; background: #22c55e; color: #fff !important; text-decoration: none; padding: 7px 0; border-radius: 8px; font-size: .75rem; font-weight: 700; letter-spacing: .02em; transition: background .2s; }
+        .btn-svc-wrap:hover { background: #16a34a; }
         .btn-svc { font-size: .76rem; font-weight: 600; color: var(--blue); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
         .btn-svc:hover { color: var(--blue-hover); }
 
@@ -282,6 +337,72 @@
         .sec-sub { font-size: .88rem; color: var(--muted); }
 
         /* ══════════════════════════════════════
+           PRICING / FEES SECTION
+        ══════════════════════════════════════ */
+        .fees-section { padding: 64px 0; background: #fff; }
+        .fees-table-wrap {
+            background: #fff;
+            border-radius: 14px;
+            border: 1px solid #dde5f0;
+            overflow: hidden;
+            box-shadow: 0 2px 16px rgba(26,86,219,.07);
+            max-width: 680px;
+            margin: 0 auto;
+        }
+        .fees-table-head {
+            display: flex;
+            background: #1a56db;
+            color: #fff;
+            font-size: .75rem;
+            font-weight: 700;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            padding: 12px 20px;
+        }
+        .fees-table-head .col-app { flex: 1; }
+        .fees-table-head .col-price { width: 140px; text-align: right; }
+        .fees-row {
+            display: flex;
+            align-items: center;
+            padding: 15px 20px;
+            border-bottom: 1px solid #edf2fb;
+            transition: background .15s;
+        }
+        .fees-row:last-child { border-bottom: none; }
+        .fees-row:hover { background: #f5f8ff; }
+        .fees-row .col-app {
+            flex: 1;
+            font-size: .85rem;
+            color: #1a56db;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .fees-row .col-app i { font-size: .78rem; color: #94a3b8; }
+        .fees-row .col-price {
+            width: 140px;
+            text-align: right;
+            font-size: .88rem;
+            font-weight: 700;
+            color: #0b1f40;
+        }
+        .fees-note {
+            max-width: 680px;
+            margin: 14px auto 0;
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 9px;
+            padding: 10px 16px;
+            font-size: .78rem;
+            color: #92400e;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+        .fees-note i { color: #f59e0b; flex-shrink: 0; margin-top: 2px; }
+
+        /* ══════════════════════════════════════
            FOOTER
         ══════════════════════════════════════ */
         .footer-main { background: #0d1f3c; padding: 52px 0 0; }
@@ -327,6 +448,7 @@
                 <a href="index.php"    class="nav-link nav-link-active">Home</a>
                 <a href="apply.php"    class="nav-link">Apply Now</a>
                 <a href="track.php"    class="nav-link">Track Application</a>
+                <a href="#fees"        class="nav-link">Fees</a>
                 <a href="#contact"     class="nav-link">Contact</a>
                 <a href="apply.php" class="btn-get-started ms-lg-2 mt-2 mt-lg-0">
                     Get Started <i class="fa-solid fa-chevron-right" style="font-size:.65rem;"></i>
@@ -420,34 +542,70 @@
 ══════════════════════════════════════ -->
 <section id="services" class="services-section">
     <div class="container">
-        <div class="text-center mb-4">
+        <div class="text-center mb-5">
             <span class="sec-pill">What We Offer</span>
             <h2 class="sec-title">Our PAN Card Services</h2>
             <p class="sec-sub">Choose the PAN card service that best fits your needs</p>
         </div>
+
+        <!-- ── FEATURED: Apply New + PAN Correction ── -->
+        <div class="row g-4 justify-content-center mb-2">
+
+            <!-- Apply New PAN Card -->
+            <div class="col-sm-10 col-md-6 col-lg-5">
+                <div class="svc-featured-card">
+                    <span class="svc-badge">Most Popular</span>
+                    <span class="svc-featured-emoji">🪪</span>
+                    <h4>Apply New PAN Card</h4>
+                    <p>First-time PAN card application for Indian citizens, HUF, companies, and NRIs who don't have one yet.</p>
+                    <a href="new-pan-application.php" class="btn-svc-featured">
+                        <i class="fa-solid fa-file-circle-plus"></i> Apply Now
+                    </a>
+                </div>
+            </div>
+
+            <!-- PAN Correction -->
+            <div class="col-sm-10 col-md-6 col-lg-5">
+                <div class="svc-featured-card">
+                    <span class="svc-badge" style="background:#f5f3ff;color:#7c3aed;">Update / Correct</span>
+                    <span class="svc-featured-emoji">✏️</span>
+                    <h4>PAN Correction</h4>
+                    <p>Update your Name, Date of Birth, Address, Father's Name or any other detail on your existing PAN card.</p>
+                    <a href="pan-correction.php" class="btn-svc-featured" style="background:#7c3aed;">
+                        <i class="fa-solid fa-pen-to-square"></i> Update Now
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── DIVIDER ── -->
+        <div class="svc-divider-label">
+            <span>Other PAN Services</span>
+        </div>
+
+        <!-- ── OTHER SERVICES ── -->
         <div class="row g-3 justify-content-center">
             <?php
             $svcs = [
-                ['fa-file-circle-plus','Apply New PAN Card','First-time PAN card application for citizens who don\'t have one.','apply.php?service=new'],
-                ['fa-pen-to-square','PAN Correction','Update your Name, Date of Birth, Address or Father\'s Name.','apply.php?service=correction'],
-                ['fa-copy','Duplicate PAN Card','Reprint your existing PAN card without any data changes.','apply.php?service=duplicate'],
-                ['fa-id-card-clip','Lost / Damaged PAN','Replace a lost, stolen or damaged PAN card quickly.','apply.php?service=lost'],
-                ['fa-user-graduate','Minor to Major PAN','Upgrade your minor PAN card upon turning 18 years old.','apply.php?service=minor_major'],
-                ['fa-ring','PAN After Marriage','Update surname or address details after getting married.','apply.php?service=marriage'],
-                ['fa-qrcode','PAN 2.0 with QR Code','Upgrade to the new PAN 2.0 with enhanced security QR.','apply.php?service=pan20'],
+                ['📋', 'Duplicate PAN Card',    'Reprint your existing PAN card without any data changes.',   'apply.php?service=duplicate'],
+                ['🔍', 'Lost / Damaged PAN',    'Replace a lost, stolen or damaged PAN card quickly.',        'apply.php?service=lost'],
+                ['🧑‍🎓','Minor to Major PAN',   'Upgrade your minor PAN card upon turning 18 years old.',     'apply.php?service=minor_major'],
+                ['💍', 'PAN After Marriage',    'Update surname or address details after getting married.',   'apply.php?service=marriage'],
+                ['📲', 'PAN 2.0 with QR Code',  'Upgrade to the new PAN 2.0 with enhanced security QR code.','apply.php?service=pan20'],
             ];
-            foreach ($svcs as [$ico, $name, $desc, $href]):
+            foreach ($svcs as [$emoji, $name, $desc, $href]):
             ?>
-            <div class="col-6 col-md-4 col-lg-3">
+            <div class="col-6 col-md-4 col-lg-2" style="min-width:170px;">
                 <div class="service-card">
-                    <div class="svc-icon-wrap"><i class="fa-solid <?= $ico ?>"></i></div>
+                    <span class="svc-emoji"><?= $emoji ?></span>
                     <h5><?= $name ?></h5>
                     <p><?= $desc ?></p>
-                    <a href="<?= $href ?>" class="btn-svc">Apply Now <i class="fa-solid fa-arrow-right" style="font-size:.65rem;"></i></a>
+                    <a href="<?= $href ?>" class="btn-svc-wrap">Apply Now</a>
                 </div>
             </div>
             <?php endforeach; ?>
         </div>
+
     </div>
 </section>
 
@@ -923,6 +1081,48 @@
     </div>
 </section>
 
+
+<!-- ══════════════════════════════════════
+     APPLICATION FEES
+══════════════════════════════════════ -->
+<section id="fees" class="fees-section">
+    <div class="container">
+        <div class="text-center mb-4">
+            <span class="sec-pill">Simple Pricing</span>
+            <h2 class="sec-title">Application Fees</h2>
+            <p class="sec-sub">We believe in transparent, simple pricing with no hidden charges.</p>
+        </div>
+
+        <!-- Fees Table -->
+        <div class="fees-table-wrap">
+            <div class="fees-table-head">
+                <span class="col-app">Application</span>
+                <span class="col-price">Price (INR)</span>
+            </div>
+            <?php
+            $fees = [
+                ['fa-file-circle-plus', 'New PAN Card Application',  '&#8377; 107'],
+                ['fa-pen-to-square',   'PAN Correction Application', '&#8377; 107'],
+            ];
+            foreach ($fees as [$ico, $label, $amt]):
+            ?>
+            <div class="fees-row">
+                <div class="col-app">
+                    <i class="fa-solid <?= $ico ?>"></i>
+                    <?= $label ?>
+                </div>
+                <div class="col-price"><?= $amt ?></div>
+            </div>
+            <?php endforeach; ?>
+        </div>
+
+        <!-- Note -->
+        <div class="fees-note">
+            <i class="fa-solid fa-circle-info"></i>
+            <span>The above fees include government charges &amp; processing fees. GST may be applicable as per government norms. Payment can be made via UPI, Debit/Credit Card, or Net Banking.</span>
+        </div>
+    </div>
+</section>
 
 
 <!-- ══════════════════════════════════════

@@ -317,8 +317,21 @@ function handleDocumentUploads(array &$form): void {
 // ── Final Submission ─────────────────────────────────────────────
 function finalSubmit(): void {
     require_once __DIR__ . '/../app/models/Application.php';
+    require_once __DIR__ . '/../app/services/PdfService.php';
+    require_once __DIR__ . '/../app/services/PanApiService.php';
 
     $form = $_SESSION['pan_form'] ?? [];
+
+    // Merge pre_pan data (from New PAN / Correction landing pages)
+    if (!empty($_SESSION['pre_pan'])) {
+        $form = array_merge($_SESSION['pre_pan'], $form);
+    }
+
+    // Merge payment info from session
+    if (!empty($_SESSION['payment_status'])) {
+        $form['payment_status'] = $_SESSION['payment_status'];
+        $form['payment_txn_id'] = $_SESSION['payment_txn_id'] ?? '';
+    }
 
     // Validate all core required sections are filled
     $required = ['service_type', 'full_name', 'dob', 'gender', 'aadhaar',
@@ -329,23 +342,89 @@ function finalSubmit(): void {
         }
     }
 
+    // Determine service track
+    $apiTrackServices = ['Apply New PAN Card', 'PAN Card Correction'];
+    $serviceType      = $form['service_type'] ?? '';
+    $isApiTrack       = in_array($serviceType, $apiTrackServices, true);
+    $form['service_track'] = $isApiTrack ? 'api_track' : 'db_track';
+
+    // Validate payment for API track
+    if ($isApiTrack && ($form['payment_status'] ?? '') !== 'Success') {
+        jsonError('Payment not completed. Please complete payment before submitting.');
+    }
+
     // Generate unique acknowledgment number
     $ackNo = 'PAN' . date('Ymd') . strtoupper(substr(bin2hex(random_bytes(4)), 0, 6));
-
-    $form['ack_no']  = $ackNo;
-    $form['user_id'] = $_SESSION['user_id'] ?? null;
+    $form['ack_no']     = $ackNo;
+    $form['user_id']    = $_SESSION['user_id'] ?? null;
+    $form['created_at'] = date('Y-m-d H:i:s');
 
     try {
-        $model = new Application();
-        $model->create($form);
+        $model    = new Application();
+        $insertId = $model->create($form);
 
-        // Clear form session after successful submission
+        // ── PDF Generation (non-fatal) ─────────────────────────
+        $pdfFilename = '';
+        try {
+            $pdfService  = new PdfService();
+            $pdfFilename = $pdfService->generate($form);
+            $model->savePdfPath($insertId, $pdfFilename);
+        } catch (Throwable $pdfErr) {
+            error_log('PdfService error: ' . $pdfErr->getMessage());
+        }
+
+        // ── API TRACK: Call PAN API ────────────────────────────
+        if ($isApiTrack) {
+            $panApi    = new PanApiService();
+            $apiResult = $panApi->submit($form);
+
+            if ($apiResult['success']) {
+                // Update DB with API result
+                $model->updateApiResult($insertId, [
+                    'api_status'   => 'Submitted',
+                    'api_ack_no'   => $apiResult['ack_no'],
+                    'pan_portal_url' => $apiResult['portal_url'],
+                    'status'       => 'Completed',
+                ]);
+
+                // Clear sessions
+                unset($_SESSION['pan_form'], $_SESSION['pre_pan'],
+                      $_SESSION['payment_status'], $_SESSION['payment_txn_id']);
+
+                jsonOk([
+                    'track'        => 'api_track',
+                    'ack_no'       => $ackNo,
+                    'api_ack_no'   => $apiResult['ack_no'],
+                    'portal_url'   => $apiResult['portal_url'],
+                    'message'      => 'Application submitted to PAN portal successfully!',
+                    'payment_txn'  => $form['payment_txn_id'] ?? '',
+                ]);
+            } else {
+                // API failed — update DB status
+                $model->updateApiResult($insertId, [
+                    'api_status' => 'Failed',
+                    'status'     => 'Under Review',
+                ]);
+
+                jsonError('Application saved but PAN API submission failed: ' . $apiResult['message'] .
+                          ' Your ACK No: ' . $ackNo . '. Admin will retry.', 500);
+            }
+        }
+
+        // ── DB TRACK: Standard submission ─────────────────────
         unset($_SESSION['pan_form']);
 
+        $pdfUrl = !empty($pdfFilename)
+            ? 'download_pdf.php?file=' . urlencode($pdfFilename) . '&action=view'
+            : '';
+
         jsonOk([
+            'track'   => 'db_track',
             'ack_no'  => $ackNo,
-            'message' => 'Application submitted successfully!'
+            'pdf_url' => $pdfUrl,
+            'message' => 'Application submitted successfully! Admin/Operator will review your application.',
         ]);
+
     } catch (Exception $e) {
         jsonError('Database error: ' . $e->getMessage(), 500);
     }

@@ -6,7 +6,7 @@ $currentStatus = $_GET['status'] ?? '';
 // Guard against redeclaration when partial is included twice on same page
 if (!function_exists('sidebarItem')) {
     function sidebarItem(string $href, string $icon, string $label, string $curPage, string $match, string $curStatus = '', string $matchStatus = ''): string {
-        $isActive    = ($curPage === $match && ($matchStatus === '' || $curStatus === $matchStatus));
+        $isActive    = ($curPage === $match && $curStatus === $matchStatus);
         $activeClass = $isActive ? ' active' : '';
         return "<a href=\"{$href}\" class=\"sidebar-nav-item{$activeClass}\"><i class=\"fa-solid fa-{$icon}\"></i> {$label}</a>";
     }

@@ -69,9 +69,12 @@ function showStep(step) {
     if (step === 7) renderStep7();
     if (step === 8) populateReview();
 
-    // Scroll wizard to top
+    // Scroll wizard to top with offset for sticky header
     const card = document.querySelector('.wizard-card');
-    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (card) {
+        const y = card.getBoundingClientRect().top + window.scrollY - 180;
+        window.scrollTo({ top: y, behavior: 'smooth' });
+    }
 
     clearAlert();
 }
@@ -412,199 +415,201 @@ function validateStep(step) {
         return true;
     }
 
+    return true;
+}
 
-    // ════════════════════════════════════════════════════════════════
-    //  COLLECT STEP DATA → FormData
-    // ════════════════════════════════════════════════════════════════
-    function collectStepData(step) {
-        const fd = new FormData();
-        fd.append('csrf_token', csrfToken);
-        fd.append('action', 'save_step');
-        fd.append('step', step);
+// ════════════════════════════════════════════════════════════════
+//  COLLECT STEP DATA → FormData
+// ════════════════════════════════════════════════════════════════
+function collectStepData(step) {
+    const fd = new FormData();
+    fd.append('csrf_token', csrfToken);
+    fd.append('action', 'save_step');
+    fd.append('step', step);
 
-        if (step === 1) {
-            fd.append('service_type', getSelectedService());
-        }
-
-        if (step === 2 && !isStep2Skipped) {
-            ['existing_pan', 'guardian_name', 'guardian_relation', 'guardian_pan', 'guardian_dob', 'previous_name', 'duplicate_reason', 'duplicate_reason_other'].forEach(name => {
-                const el = document.getElementById(name);
-                if (el) fd.append(name, el.value);
-            });
-            // Lost/Damaged PAN — radio buttons
-            const lostRadio = document.querySelector('input[name="lost_reason"]:checked');
-            if (lostRadio) fd.append('lost_reason', lostRadio.value);
-            document.querySelectorAll('input[name="change_fields[]"]:checked').forEach(cb => {
-                fd.append('change_fields[]', cb.value);
-            });
-        }
-
-        if (step === 3) {
-            ['full_name', 'dob', 'gender', 'aadhaar', 'nationality'].forEach(name => {
-                const el = document.getElementById(name) || document.querySelector(`[name="${name}"]`);
-                if (el) fd.append(name, el.value);
-            });
-        }
-
-        if (step === 4) {
-            ['father_name', 'mother_name', 'spouse_name', 'guardian_address'].forEach(name => {
-                const el = document.getElementById(name);
-                if (el) fd.append(name, el.value);
-            });
-        }
-
-        if (step === 5) {
-            ['address_line1', 'address_line2', 'city', 'state', 'pincode', 'country'].forEach(name => {
-                const el = document.getElementById(name);
-                if (el) fd.append(name, el.value);
-            });
-        }
-
-        if (step === 6) {
-            ['mobile', 'alt_mobile', 'email', 'whatsapp_no'].forEach(name => {
-                const el = document.getElementById(name);
-                if (el) fd.append(name, el.value);
-            });
-        }
-
-        if (step === 7) {
-            ['photoInput', 'aadhaarInput', 'sigInput', 'panCopyInput', 'suppInput', 'birthInput', 'guardianAadhaarInput', 'idProofInput', 'addressProofInput', 'proofOfLossInput', 'marriageCertInput'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el?.files[0]) {
-                    const fieldName = el.name;
-                    fd.append(fieldName, el.files[0]);
-                }
-            });
-        }
-
-        return fd;
+    if (step === 1) {
+        fd.append('service_type', getSelectedService());
     }
 
-    // ════════════════════════════════════════════════════════════════
-    //  SAVE STEP TO SERVER (Session)
-    // ════════════════════════════════════════════════════════════════
-    async function saveStepToSession(step) {
-        // Step 2 skip — no server call needed, just advance
-        if (step === 2 && isStep2Skipped) return true;
-
-        const fd = collectStepData(step);
-
-        try {
-            const res = await fetch('step_handler.php', { method: 'POST', body: fd });
-            const data = await res.json();
-
-            if (data.status !== 'ok') {
-                showAlert(data.message || 'An error occurred. Please try again.');
-                return false;
-            }
-            return true;
-        } catch (e) {
-            showAlert('Network error. Please check your connection and try again.');
-            return false;
-        }
-    }
-
-    // ════════════════════════════════════════════════════════════════
-    //  NAVIGATION
-    // ════════════════════════════════════════════════════════════════
-    async function nextStep() {
-        if (!validateStep(currentStep)) return;
-
-        nextBtn.disabled = true;
-        nextBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving...';
-
-        const saved = await saveStepToSession(currentStep);
-        nextBtn.disabled = false;
-        nextBtn.innerHTML = 'Next Step <i class="fa-solid fa-arrow-right ms-2"></i>';
-
-        if (!saved) return;
-
-        let nextStepNum = currentStep + 1;
-
-        // Skip Step 2 logic
-        if (nextStepNum === 2 && isStep2Skipped) {
-            nextStepNum = 3;
-        }
-
-        showStep(nextStepNum);
-    }
-
-    function prevStep() {
-        let prevStepNum = currentStep - 1;
-
-        // Skip Step 2 logic going backward
-        if (prevStepNum === 2 && isStep2Skipped) {
-            prevStepNum = 1;
-        }
-
-        if (prevStepNum >= 1) showStep(prevStepNum);
-    }
-
-    // ════════════════════════════════════════════════════════════════
-    //  FILE UPLOAD PREVIEWS
-    // ════════════════════════════════════════════════════════════════
-    function initFileUploads() {
-        document.querySelectorAll('.upload-input').forEach(input => {
-            input.addEventListener('change', function () {
-                const previewId = this.dataset.preview;
-                const previewEl = document.getElementById(previewId);
-                const file = this.files[0];
-
-                if (!file) return;
-
-                // Client-side size check (2MB)
-                if (file.size > 2 * 1024 * 1024) {
-                    showAlert(`File "${file.name}" exceeds 2MB limit. Please choose a smaller file.`);
-                    this.value = '';
-                    return;
-                }
-
-                // Client-side type check
-                const allowed = ['image/jpeg', 'image/png', 'application/pdf'];
-                if (!allowed.includes(file.type)) {
-                    showAlert(`Invalid file type for "${this.name}". Allowed: JPG, PNG, PDF.`);
-                    this.value = '';
-                    return;
-                }
-
-                clearAlert();
-                previewEl.classList.add('has-file');
-
-                if (file.type.startsWith('image/')) {
-                    const reader = new FileReader();
-                    reader.onload = e => {
-                        previewEl.innerHTML = `<img src="${e.target.result}" class="preview-img" alt="Preview">`;
-                    };
-                    reader.readAsDataURL(file);
-                } else {
-                    // PDF
-                    previewEl.innerHTML = `
-                    <i class="fa-solid fa-file-pdf text-danger fa-2x"></i>
-                    <span class="mt-1">${file.name}</span>
-                    <span class="text-muted" style="font-size:.75rem">${(file.size / 1024).toFixed(1)} KB</span>`;
-                }
-            });
+    if (step === 2 && !isStep2Skipped) {
+        ['existing_pan', 'guardian_name', 'guardian_relation', 'guardian_pan', 'guardian_dob', 'previous_name', 'duplicate_reason', 'duplicate_reason_other'].forEach(name => {
+            const el = document.getElementById(name);
+            if (el) fd.append(name, el.value);
+        });
+        // Lost/Damaged PAN — radio buttons
+        const lostRadio = document.querySelector('input[name="lost_reason"]:checked');
+        if (lostRadio) fd.append('lost_reason', lostRadio.value);
+        document.querySelectorAll('input[name="change_fields[]"]:checked').forEach(cb => {
+            fd.append('change_fields[]', cb.value);
         });
     }
 
-    // ════════════════════════════════════════════════════════════════
-    //  REVIEW PAGE POPULATION
-    // ════════════════════════════════════════════════════════════════
-    async function populateReview() {
-        const container = document.getElementById('reviewContent');
-        if (!container) return;
+    if (step === 3) {
+        ['full_name', 'dob', 'gender', 'aadhaar', 'nationality'].forEach(name => {
+            const el = document.getElementById(name) || document.querySelector(`[name="${name}"]`);
+            if (el) fd.append(name, el.value);
+        });
+    }
 
-        try {
-            const fd = new FormData();
-            fd.append('action', 'get_session');
-            fd.append('csrf_token', csrfToken);
-            const res = await fetch('step_handler.php', { method: 'POST', body: fd });
-            const resp = await res.json();
-            const d = resp.data || {};
+    if (step === 4) {
+        ['father_name', 'mother_name', 'spouse_name', 'guardian_address'].forEach(name => {
+            const el = document.getElementById(name);
+            if (el) fd.append(name, el.value);
+        });
+    }
 
-            const changeFields = Array.isArray(d.change_fields) ? d.change_fields.join(', ') : (d.change_fields || '—');
+    if (step === 5) {
+        ['address_line1', 'address_line2', 'city', 'state', 'pincode', 'country'].forEach(name => {
+            const el = document.getElementById(name);
+            if (el) fd.append(name, el.value);
+        });
+    }
 
-            container.innerHTML = `
+    if (step === 6) {
+        ['mobile', 'alt_mobile', 'email', 'whatsapp_no'].forEach(name => {
+            const el = document.getElementById(name);
+            if (el) fd.append(name, el.value);
+        });
+    }
+
+    if (step === 7) {
+        ['photoInput', 'aadhaarInput', 'sigInput', 'panCopyInput', 'suppInput', 'birthInput', 'guardianAadhaarInput', 'idProofInput', 'addressProofInput', 'proofOfLossInput', 'marriageCertInput'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el?.files[0]) {
+                const fieldName = el.name;
+                fd.append(fieldName, el.files[0]);
+            }
+        });
+    }
+
+    return fd;
+}
+
+// ════════════════════════════════════════════════════════════════
+//  SAVE STEP TO SERVER (Session)
+// ════════════════════════════════════════════════════════════════
+async function saveStepToSession(step) {
+    // Step 2 skip — no server call needed, just advance
+    if (step === 2 && isStep2Skipped) return true;
+
+    const fd = collectStepData(step);
+
+    try {
+        const res = await fetch('step_handler.php', { method: 'POST', body: fd });
+        const data = await res.json();
+
+        if (data.status !== 'ok') {
+            showAlert(data.message || 'An error occurred. Please try again.');
+            return false;
+        }
+        return true;
+    } catch (e) {
+        showAlert('Network error. Please check your connection and try again.');
+        return false;
+    }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  NAVIGATION
+// ════════════════════════════════════════════════════════════════
+async function nextStep() {
+    if (!validateStep(currentStep)) return;
+
+    nextBtn.disabled = true;
+    nextBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Saving...';
+
+    const saved = await saveStepToSession(currentStep);
+    nextBtn.disabled = false;
+    nextBtn.innerHTML = 'Next Step <i class="fa-solid fa-arrow-right ms-2"></i>';
+
+    if (!saved) return;
+
+    let nextStepNum = currentStep + 1;
+
+    // Skip Step 2 logic
+    if (nextStepNum === 2 && isStep2Skipped) {
+        nextStepNum = 3;
+    }
+
+    showStep(nextStepNum);
+}
+
+function prevStep() {
+    let prevStepNum = currentStep - 1;
+
+    // Skip Step 2 logic going backward
+    if (prevStepNum === 2 && isStep2Skipped) {
+        prevStepNum = 1;
+    }
+
+    if (prevStepNum >= 1) showStep(prevStepNum);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  FILE UPLOAD PREVIEWS
+// ════════════════════════════════════════════════════════════════
+function initFileUploads() {
+    document.querySelectorAll('.upload-input').forEach(input => {
+        input.addEventListener('change', function () {
+            const previewId = this.dataset.preview;
+            const previewEl = document.getElementById(previewId);
+            const file = this.files[0];
+
+            if (!file) return;
+
+            // Client-side size check (2MB)
+            if (file.size > 2 * 1024 * 1024) {
+                showAlert(`File "${file.name}" exceeds 2MB limit. Please choose a smaller file.`);
+                this.value = '';
+                return;
+            }
+
+            // Client-side type check
+            const allowed = ['image/jpeg', 'image/png', 'application/pdf'];
+            if (!allowed.includes(file.type)) {
+                showAlert(`Invalid file type for "${this.name}". Allowed: JPG, PNG, PDF.`);
+                this.value = '';
+                return;
+            }
+
+            clearAlert();
+            previewEl.classList.add('has-file');
+
+            if (file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    previewEl.innerHTML = `<img src="${e.target.result}" class="preview-img" alt="Preview">`;
+                };
+                reader.readAsDataURL(file);
+            } else {
+                // PDF
+                previewEl.innerHTML = `
+                    <i class="fa-solid fa-file-pdf text-danger fa-2x"></i>
+                    <span class="mt-1">${file.name}</span>
+                    <span class="text-muted" style="font-size:.75rem">${(file.size / 1024).toFixed(1)} KB</span>`;
+            }
+        });
+    });
+}
+
+// ════════════════════════════════════════════════════════════════
+//  REVIEW PAGE POPULATION
+// ════════════════════════════════════════════════════════════════
+async function populateReview() {
+    const container = document.getElementById('reviewContent');
+    if (!container) return;
+
+    try {
+        const fd = new FormData();
+        fd.append('action', 'get_session');
+        fd.append('csrf_token', csrfToken);
+        const res = await fetch('step_handler.php', { method: 'POST', body: fd });
+        const resp = await res.json();
+        const d = resp.data || {};
+
+        const changeFields = Array.isArray(d.change_fields) ? d.change_fields.join(', ') : (d.change_fields || '—');
+
+        container.innerHTML = `
             <!-- Service -->
             <div class="review-section">
                 <div class="review-section-header">
@@ -701,154 +706,198 @@ function validateStep(step) {
                 </div>
             </div>
         `;
-        } catch (e) {
-            container.innerHTML = '<div class="alert alert-warning">Could not load review data. Please go back and check your entries.</div>';
-        }
+    } catch (e) {
+        container.innerHTML = '<div class="alert alert-warning">Could not load review data. Please go back and check your entries.</div>';
+    }
+}
+
+// ════════════════════════════════════════════════════════════════
+//  RENDER STEP 7 (DYNAMIC DOCUMENTS)
+// ════════════════════════════════════════════════════════════════
+function renderStep7() {
+    const service = getSelectedService();
+    // Reset all
+    const allCards = ['doc_photo', 'doc_aadhaar', 'doc_signature', 'doc_pan_copy', 'doc_supporting', 'doc_birth', 'doc_guardian_aadhaar', 'doc_id_proof', 'doc_address_proof', 'doc_proof_of_loss', 'doc_marriage_certificate'];
+    allCards.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+    });
+
+    // Show appropriate cards based on service
+    if (service === 'Apply New PAN Card') {
+        ['doc_photo', 'doc_aadhaar', 'doc_signature'].forEach(id => document.getElementById(id).style.display = 'block');
+    } else if (service === 'PAN Card Correction') {
+        ['doc_photo', 'doc_signature', 'doc_pan_copy', 'doc_id_proof', 'doc_supporting'].forEach(id => document.getElementById(id).style.display = 'block');
+    } else if (service === 'Minor to Major PAN') {
+        ['doc_photo', 'doc_signature', 'doc_birth', 'doc_guardian_aadhaar'].forEach(id => document.getElementById(id).style.display = 'block');
+    } else if (service === 'Duplicate PAN Card') {
+        ['doc_id_proof', 'doc_address_proof', 'doc_pan_copy'].forEach(id => document.getElementById(id).style.display = 'block');
+    } else if (service === 'Lost / Damaged PAN') {
+        ['doc_id_proof', 'doc_photo', 'doc_aadhaar', 'doc_proof_of_loss'].forEach(id => document.getElementById(id).style.display = 'block');
+    } else if (service === 'PAN After Marriage') {
+        ['doc_marriage_certificate', 'doc_id_proof', 'doc_pan_copy'].forEach(id => document.getElementById(id).style.display = 'block');
+    } else if (service === 'PAN 2.0 with QR Code') {
+        ['doc_photo', 'doc_signature', 'doc_id_proof', 'doc_address_proof'].forEach(id => document.getElementById(id).style.display = 'block');
+    } else {
+        ['doc_photo', 'doc_aadhaar', 'doc_signature', 'doc_pan_copy'].forEach(id => document.getElementById(id).style.display = 'block');
     }
 
-    // ════════════════════════════════════════════════════════════════
-    //  RENDER STEP 7 (DYNAMIC DOCUMENTS)
-    // ════════════════════════════════════════════════════════════════
-    function renderStep7() {
-        const service = getSelectedService();
-        // Reset all
-        const allCards = ['doc_photo', 'doc_aadhaar', 'doc_signature', 'doc_pan_copy', 'doc_supporting', 'doc_birth', 'doc_guardian_aadhaar', 'doc_id_proof', 'doc_address_proof', 'doc_proof_of_loss', 'doc_marriage_certificate'];
-        allCards.forEach(id => {
-            const el = document.getElementById(id);
-            if (el) el.style.display = 'none';
-        });
-
-        // Show appropriate cards based on service
-        if (service === 'Apply New PAN Card') {
-            ['doc_photo', 'doc_aadhaar', 'doc_signature'].forEach(id => document.getElementById(id).style.display = 'block');
-        } else if (service === 'PAN Card Correction') {
-            ['doc_photo', 'doc_signature', 'doc_pan_copy', 'doc_id_proof', 'doc_supporting'].forEach(id => document.getElementById(id).style.display = 'block');
-        } else if (service === 'Minor to Major PAN') {
-            ['doc_photo', 'doc_signature', 'doc_birth', 'doc_guardian_aadhaar'].forEach(id => document.getElementById(id).style.display = 'block');
-        } else if (service === 'Duplicate PAN Card') {
-            ['doc_id_proof', 'doc_address_proof', 'doc_pan_copy'].forEach(id => document.getElementById(id).style.display = 'block');
-        } else if (service === 'Lost / Damaged PAN') {
-            ['doc_id_proof', 'doc_photo', 'doc_aadhaar', 'doc_proof_of_loss'].forEach(id => document.getElementById(id).style.display = 'block');
-        } else if (service === 'PAN After Marriage') {
-            ['doc_marriage_certificate', 'doc_id_proof', 'doc_pan_copy'].forEach(id => document.getElementById(id).style.display = 'block');
-        } else if (service === 'PAN 2.0 with QR Code') {
-            ['doc_photo', 'doc_signature', 'doc_id_proof', 'doc_address_proof'].forEach(id => document.getElementById(id).style.display = 'block');
-        } else {
-            ['doc_photo', 'doc_aadhaar', 'doc_signature', 'doc_pan_copy'].forEach(id => document.getElementById(id).style.display = 'block');
-        }
+    // Auto-expand the info panel on first visit
+    const content = document.getElementById('docInfoContent');
+    if (content && content.style.display === 'none') {
+        content.style.display = 'block';
+        const chevron = document.getElementById('docInfoChevron');
+        if (chevron) chevron.style.transform = 'rotate(180deg)';
     }
+}
 
-    function rv(label, val) {
-        return `<div class="review-field">
+// ════════════════════════════════════════════════════════════════
+//  TOGGLE DOC INFO PANEL (Step 7)
+// ════════════════════════════════════════════════════════════════
+function toggleDocInfo() {
+    const content = document.getElementById('docInfoContent');
+    const chevron = document.getElementById('docInfoChevron');
+    if (!content) return;
+    const isOpen = content.style.display !== 'none';
+    content.style.display = isOpen ? 'none' : 'block';
+    if (chevron) chevron.style.transform = isOpen ? 'rotate(0deg)' : 'rotate(180deg)';
+}
+
+
+function rv(label, val) {
+    return `<div class="review-field">
         <div class="review-field-label">${label}</div>
         <div class="review-field-value">${val || '<span class="text-muted">—</span>'}</div>
     </div>`;
-    }
-    function rvFile(label, val) {
-        const icon = val
-            ? `<span class="text-success"><i class="fa-solid fa-circle-check me-1"></i>Uploaded</span>`
-            : `<span class="text-muted">Not uploaded</span>`;
-        return `<div class="review-field">
+}
+function rvFile(label, val) {
+    const icon = val
+        ? `<span class="text-success"><i class="fa-solid fa-circle-check me-1"></i>Uploaded</span>`
+        : `<span class="text-muted">Not uploaded</span>`;
+    return `<div class="review-field">
         <div class="review-field-label">${label}</div>
         <div class="review-field-value">${icon}</div>
     </div>`;
-    }
-    function formatDate(d) {
-        if (!d) return '';
-        const [y, m, dd] = d.split('-');
-        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        return `${dd} ${months[parseInt(m) - 1]} ${y}`;
-    }
-    function maskAadhaar(a) {
-        if (!a || a.length < 4) return a || '';
-        return 'XXXX XXXX ' + a.slice(-4);
-    }
+}
+function formatDate(d) {
+    if (!d) return '';
+    const [y, m, dd] = d.split('-');
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${dd} ${months[parseInt(m) - 1]} ${y}`;
+}
+function maskAadhaar(a) {
+    if (!a || a.length < 4) return a || '';
+    return 'XXXX XXXX ' + a.slice(-4);
+}
 
-    // ════════════════════════════════════════════════════════════════
-    //  JUMP TO STEP (from review edit links)
-    // ════════════════════════════════════════════════════════════════
-    function jumpToStep(step, event) {
-        if (event) event.preventDefault();
-        showStep(step);
-    }
+// ════════════════════════════════════════════════════════════════
+//  JUMP TO STEP (from review edit links)
+// ════════════════════════════════════════════════════════════════
+function jumpToStep(step, event) {
+    if (event) event.preventDefault();
+    showStep(step);
+}
 
-    // ════════════════════════════════════════════════════════════════
-    //  FINAL SUBMIT
-    // ════════════════════════════════════════════════════════════════
-    async function submitApplication() {
-        if (!validateStep(8)) return;
+// ════════════════════════════════════════════════════════════════
+//  FINAL SUBMIT
+// ════════════════════════════════════════════════════════════════
+async function submitApplication() {
+    if (!validateStep(8)) return;
 
-        submitBtn.disabled = true;
-        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Submitting...';
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Submitting...';
+    document.body.style.cursor = 'wait'; // ← loading cursor
 
-        const fd = new FormData();
-        fd.append('csrf_token', csrfToken);
-        fd.append('action', 'submit');
+    const fd = new FormData();
+    fd.append('csrf_token', csrfToken);
+    fd.append('action', 'submit');
 
-        try {
-            const res = await fetch('step_handler.php', { method: 'POST', body: fd });
-            const data = await res.json();
+    try {
+        const res = await fetch('step_handler.php', { method: 'POST', body: fd });
+        const data = await res.json();
 
-            if (data.status === 'ok') {
-                document.getElementById('modalAckNo').textContent = data.ack_no || '—';
-                const receiptBtn = document.getElementById('downloadReceiptBtn');
-                if (receiptBtn) receiptBtn.href = 'receipt.php?ack=' + data.ack_no;
-                successModal?.show();
-            } else {
-                showAlert(data.message || 'Submission failed. Please try again.');
-                submitBtn.disabled = false;
-                submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane me-2"></i>Submit Application';
+        document.body.style.cursor = 'default'; // reset cursor
+
+        if (data.status === 'ok') {
+            document.getElementById('modalAckNo').textContent = data.ack_no || '—';
+            const receiptBtn = document.getElementById('downloadReceiptBtn');
+            if (receiptBtn) receiptBtn.href = 'receipt.php?ack=' + data.ack_no;
+
+            // Show PDF form button if generated
+            if (data.pdf_url) {
+                let pdfBtn = document.getElementById('viewPanFormBtn');
+                if (!pdfBtn) {
+                    pdfBtn = document.createElement('a');
+                    pdfBtn.id = 'viewPanFormBtn';
+                    pdfBtn.target = '_blank';
+                    pdfBtn.className = 'btn btn-outline-danger w-100 mt-2 fw-semibold';
+                    pdfBtn.innerHTML = '<i class="fa-solid fa-file-lines me-2"></i>View / Print PAN Application Form';
+                    if (receiptBtn) receiptBtn.parentNode.appendChild(pdfBtn);
+                }
+                pdfBtn.href = data.pdf_url;
             }
-        } catch (e) {
-            showAlert('Network error. Please check your connection and try again.');
+
+            successModal?.show();
+        } else {
+            showAlert(data.message || 'Submission failed. Please try again.');
             submitBtn.disabled = false;
             submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane me-2"></i>Submit Application';
         }
+    } catch (e) {
+        document.body.style.cursor = 'default'; // reset cursor on error too
+        showAlert('Network error. Please check your connection and try again.');
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane me-2"></i>Submit Application';
     }
+}
 
-    // ════════════════════════════════════════════════════════════════
-    //  STEP 1 → STEP 2 TRANSITION HOOK
-    // ════════════════════════════════════════════════════════════════
-    // Called when transitioning FROM step 1, prepopulate step 2
-    function onArrivingAtStep2() {
-        const service = getSelectedService();
-        renderStep2(service);
-    }
+// ════════════════════════════════════════════════════════════════
+//  STEP 1 → STEP 2 TRANSITION HOOK
+// ════════════════════════════════════════════════════════════════
+// Called when transitioning FROM step 1, prepopulate step 2
+function onArrivingAtStep2() {
+    const service = getSelectedService();
+    renderStep2(service);
+}
 
-    // Patch showStep to trigger hooks
-    const _origShow = showStep;
+// Patch showStep to trigger hooks
+const _origShow = showStep;
+showStep = function (step) {
+    _origShow(step);
+    if (step === 2) onArrivingAtStep2();
+};
 
-    // ════════════════════════════════════════════════════════════════
-    //  AADHAAR INPUT — digits only
-    // ════════════════════════════════════════════════════════════════
-    function initNumericOnly() {
-        ['aadhaar', 'mobile', 'alt_mobile', 'whatsapp_no', 'pincode'].forEach(id => {
-            const el = document.getElementById(id);
-            if (!el) return;
-            el.addEventListener('input', function () {
-                this.value = this.value.replace(/\D/g, '');
-            });
+// ════════════════════════════════════════════════════════════════
+//  AADHAAR INPUT — digits only
+// ════════════════════════════════════════════════════════════════
+function initNumericOnly() {
+    ['aadhaar', 'mobile', 'alt_mobile', 'whatsapp_no', 'pincode'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('input', function () {
+            this.value = this.value.replace(/\D/g, '');
         });
-    }
-
-    // ════════════════════════════════════════════════════════════════
-    //  INIT
-    // ════════════════════════════════════════════════════════════════
-    document.addEventListener('DOMContentLoaded', () => {
-        initServiceGrid();
-        initFileUploads();
-        initNumericOnly();
-
-        // Wire up nav buttons
-        nextBtn?.addEventListener('click', async () => {
-            if (currentStep === 1) {
-                renderStep2(getSelectedService());
-            }
-            await nextStep();
-        });
-        prevBtn?.addEventListener('click', prevStep);
-        submitBtn?.addEventListener('click', submitApplication);
-
-        // Initialize at step 1
-        showStep(1);
     });
+}
+
+// ════════════════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+    initServiceGrid();
+    initFileUploads();
+    initNumericOnly();
+
+    // Wire up nav buttons
+    nextBtn?.addEventListener('click', async () => {
+        if (currentStep === 1) {
+            renderStep2(getSelectedService());
+        }
+        await nextStep();
+    });
+    prevBtn?.addEventListener('click', prevStep);
+    submitBtn?.addEventListener('click', submitApplication);
+
+    // Initialize at step 1
+    showStep(1);
+});

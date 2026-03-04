@@ -8,12 +8,15 @@ require_once __DIR__ . '/../app/models/Application.php';
 
 $appModel     = new Application();
 $filterStatus = $_GET['status'] ?? '';
+$filterTrack  = $_GET['track']  ?? '';  // 'api_track' | 'db_track' | ''
 $allApps      = $appModel->getAll();
 
-// Filter by status if provided
-$applications = $filterStatus
-    ? array_filter($allApps, fn($a) => $a['status'] === $filterStatus)
-    : $allApps;
+// Filter by status and/or track
+$applications = array_filter($allApps, function($a) use ($filterStatus, $filterTrack) {
+    $okStatus = !$filterStatus || $a['status'] === $filterStatus;
+    $okTrack  = !$filterTrack  || ($a['service_track'] ?? 'db_track') === $filterTrack;
+    return $okStatus && $okTrack;
+});
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -145,16 +148,25 @@ $applications = $filterStatus
         <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
             <div>
                 <h4 class="fw-bold mb-0 text-dark">
-                    <?= $filterStatus ? htmlspecialchars($filterStatus) . ' Applications' : 'All Applications' ?>
+                    <?= $filterTrack === 'api_track' ? '🔗 API Track Applications' : ($filterTrack === 'db_track' ? '📋 DB Track Applications' : 'All Applications') ?>
                 </h4>
                 <p class="text-muted small mb-0"><?= count($applications) ?> record(s) found</p>
             </div>
-            <!-- Status Filter Buttons -->
+            <!-- Track + Status Filter Buttons -->
             <div class="d-flex gap-2 flex-wrap">
-                <a href="applications.php" class="btn btn-sm filter-btn <?= !$filterStatus ? 'btn-primary' : 'btn-outline-secondary' ?>">All</a>
-                <a href="applications.php?status=Submitted" class="btn btn-sm filter-btn <?= $filterStatus === 'Submitted' ? 'btn-warning text-dark' : 'btn-outline-warning text-dark' ?>">Pending</a>
-                <a href="applications.php?status=Approved" class="btn btn-sm filter-btn <?= $filterStatus === 'Approved' ? 'btn-success' : 'btn-outline-success' ?>">Approved</a>
-                <a href="applications.php?status=Rejected" class="btn btn-sm filter-btn <?= $filterStatus === 'Rejected' ? 'btn-danger' : 'btn-outline-danger' ?>">Rejected</a>
+                <!-- Track tabs -->
+                <a href="applications.php" class="btn btn-sm filter-btn <?= !$filterTrack ? 'btn-dark' : 'btn-outline-dark' ?>">All</a>
+                <a href="applications.php?track=api_track" class="btn btn-sm filter-btn <?= $filterTrack === 'api_track' ? 'btn-primary' : 'btn-outline-primary' ?>">
+                    <i class="fa-solid fa-link me-1"></i>API Track
+                </a>
+                <a href="applications.php?track=db_track" class="btn btn-sm filter-btn <?= $filterTrack === 'db_track' ? 'btn-success' : 'btn-outline-success' ?>">
+                    <i class="fa-solid fa-database me-1"></i>DB Track
+                </a>
+                <span class="text-muted">|</span>
+                <!-- Status filters -->
+                <a href="applications.php<?= $filterTrack ? '?track='.$filterTrack.'&' : '?' ?>status=Submitted" class="btn btn-sm filter-btn <?= $filterStatus === 'Submitted' ? 'btn-warning text-dark' : 'btn-outline-warning text-dark' ?>">Pending</a>
+                <a href="applications.php<?= $filterTrack ? '?track='.$filterTrack.'&' : '?' ?>status=Approved" class="btn btn-sm filter-btn <?= $filterStatus === 'Approved' ? 'btn-success' : 'btn-outline-success' ?>">Approved</a>
+                <a href="applications.php<?= $filterTrack ? '?track='.$filterTrack.'&' : '?' ?>status=Rejected" class="btn btn-sm filter-btn <?= $filterStatus === 'Rejected' ? 'btn-danger' : 'btn-outline-danger' ?>">Rejected</a>
             </div>
         </div>
 
@@ -172,8 +184,11 @@ $applications = $filterStatus
                                 <th>ACK No.</th>
                                 <th>Name</th>
                                 <th>Service Type</th>
+                                <th>Track</th>
                                 <th>Date</th>
                                 <th>Status</th>
+                                <th>API ACK / Portal</th>
+                                <th>PDF</th>
                                 <th>Action</th>
                             </tr>
                         </thead>
@@ -184,25 +199,62 @@ $applications = $filterStatus
                                 $statusClass = match($app['status']) {
                                     'Approved'  => 'bg-success',
                                     'Rejected'  => 'bg-danger',
+                                    'Completed' => 'bg-info',
                                     'Submitted' => 'bg-warning text-dark',
                                     default     => 'bg-secondary',
                                 };
+                                $track = $app['service_track'] ?? 'db_track';
+                                $trackBadge = $track === 'api_track'
+                                    ? '<span class="badge bg-primary" title="API Track: PAN Portal submitted">🔗 API</span>'
+                                    : '<span class="badge bg-success" title="DB Track: Admin/Operator review">📋 DB</span>';
                             ?>
                             <tr>
                                 <td><span class="fw-semibold text-primary"><?= htmlspecialchars($app['ack_no']) ?></span></td>
                                 <td><?= htmlspecialchars($app['full_name']) ?></td>
                                 <td><small><?= htmlspecialchars($app['service_type']) ?></small></td>
+                                <td><?= $trackBadge ?></td>
                                 <td><small class="text-muted"><?= date('d M Y', strtotime($app['created_at'])) ?></small></td>
                                 <td><span class="badge badge-status <?= $statusClass ?>"><?= htmlspecialchars($app['status']) ?></span></td>
                                 <td>
-                                    <a href="view_application.php?id=<?= $app['id'] ?>" class="btn btn-action btn-outline-primary me-1" title="View">
+                                    <?php if ($track === 'api_track' && !empty($app['api_ack_no'])): ?>
+                                    <div>
+                                        <small class="fw-semibold text-success"><?= htmlspecialchars($app['api_ack_no']) ?></small>
+                                        <?php if (!empty($app['pan_portal_url'])): ?>
+                                        <a href="<?= htmlspecialchars($app['pan_portal_url']) ?>" target="_blank"
+                                           class="btn btn-action btn-outline-primary ms-1" title="View on PAN Portal">
+                                            <i class="fa-solid fa-external-link"></i>
+                                        </a>
+                                        <?php endif; ?>
+                                    </div>
+                                    <?php else: ?>
+                                        <span class="text-muted small">—</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?php if (!empty($app['pdf_path'])): ?>
+                                    <div class="d-flex gap-1 flex-wrap">
+                                        <a href="../public/download_pdf.php?file=<?= urlencode($app['pdf_path']) ?>&action=view"
+                                           target="_blank" class="btn btn-action btn-outline-danger" title="View PDF">
+                                            <i class="fa-solid fa-file-pdf"></i>
+                                        </a>
+                                        <a href="../public/download_pdf.php?file=<?= urlencode($app['pdf_path']) ?>"
+                                           class="btn btn-action btn-outline-success" title="Download PDF">
+                                            <i class="fa-solid fa-download"></i>
+                                        </a>
+                                    </div>
+                                    <?php else: ?>
+                                        <span class="text-muted small">—</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <a href="view_application.php?id=<?= $app['id'] ?>" class="btn btn-action btn-outline-primary" title="View">
                                         <i class="fa-solid fa-eye"></i>
                                     </a>
                                 </td>
                             </tr>
                             <?php endforeach; ?>
                         <?php else: ?>
-                            <tr><td colspan="6" class="text-center py-5 text-muted">
+                            <tr><td colspan="7" class="text-center py-5 text-muted">
                                 <i class="fa-solid fa-folder-open fa-2x mb-2 d-block opacity-35"></i>
                                 No applications found.
                             </td></tr>

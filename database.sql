@@ -4,6 +4,34 @@
 CREATE DATABASE IF NOT EXISTS pancards_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE pancards_db;
 
+-- ============================================================
+-- v3 MIGRATION: Add payment, rejection and API columns
+-- Run this block once if upgrading an existing database.
+-- Safe to run multiple times (uses IF NOT EXISTS pattern).
+-- ============================================================
+ALTER TABLE applications
+    MODIFY COLUMN status ENUM('Submitted','Under Review','Approved','Rejected','Completed') DEFAULT 'Submitted';
+
+ALTER TABLE applications
+    ADD COLUMN IF NOT EXISTS payment_status ENUM('Pending','Success','Failed') DEFAULT 'Pending' AFTER status,
+    ADD COLUMN IF NOT EXISTS payment_txn_id VARCHAR(100) DEFAULT NULL AFTER payment_status,
+    ADD COLUMN IF NOT EXISTS rejection_reason TEXT DEFAULT NULL AFTER payment_txn_id,
+    ADD COLUMN IF NOT EXISTS api_status ENUM('Not Submitted','Submitted','Failed') DEFAULT 'Not Submitted' AFTER rejection_reason;
+-- ============================================================
+
+-- ============================================================
+-- v4 MIGRATION: Service-based 2-track submission system
+-- ============================================================
+ALTER TABLE applications
+    ADD COLUMN IF NOT EXISTS service_track ENUM('api_track','db_track') NOT NULL DEFAULT 'db_track' AFTER service_type,
+    ADD COLUMN IF NOT EXISTS api_ack_no VARCHAR(50) DEFAULT NULL AFTER api_status,
+    ADD COLUMN IF NOT EXISTS pan_portal_url VARCHAR(500) DEFAULT NULL AFTER api_ack_no,
+    ADD COLUMN IF NOT EXISTS app_type VARCHAR(100) DEFAULT NULL AFTER service_track,
+    ADD COLUMN IF NOT EXISTS category VARCHAR(100) DEFAULT NULL AFTER app_type,
+    ADD COLUMN IF NOT EXISTS pan_type VARCHAR(100) DEFAULT NULL AFTER category;
+-- ============================================================
+
+
 -- Users table (admin / operator)
 CREATE TABLE IF NOT EXISTS users (
     id INT AUTO_INCREMENT PRIMARY KEY,
