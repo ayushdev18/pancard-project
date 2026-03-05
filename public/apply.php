@@ -157,6 +157,8 @@ $states = [
                     <div class="service-grid" id="serviceGrid">
                         <?php
                         $services = [
+                            ['val'=>'Apply New PAN Card',   'icon'=>'fa-id-card',              'label'=>'Apply New PAN Card',   'desc'=>'First-time PAN application'],
+                            ['val'=>'PAN Card Correction',  'icon'=>'fa-pen-to-square',        'label'=>'PAN Card Correction',  'desc'=>'Update existing PAN details'],
                             ['val'=>'Duplicate PAN Card',   'icon'=>'fa-copy',                 'label'=>'Duplicate PAN Card',   'desc'=>'Reprint existing PAN'],
                             ['val'=>'Lost / Damaged PAN',   'icon'=>'fa-triangle-exclamation', 'label'=>'Lost / Damaged PAN',   'desc'=>'Replace lost card'],
                             ['val'=>'Minor to Major PAN',   'icon'=>'fa-child-reaching',       'label'=>'Minor to Major PAN',   'desc'=>'Update on turning 18'],
@@ -398,89 +400,136 @@ $states = [
                     <p class="text-muted mb-0">Upload documents as per the categories below. Each file max 2MB.</p>
                 </div>
 
-                <!-- Document Requirements Info Panel -->
-                <div class="doc-info-panel mb-4">
-                    <div class="doc-info-toggle" id="docInfoToggle" onclick="toggleDocInfo()" style="cursor:pointer;">
-                        <span><i class="fa-solid fa-circle-info me-2 text-primary"></i><strong>Accepted Documents — Click to expand</strong></span>
-                        <i class="fa-solid fa-chevron-down text-muted" id="docInfoChevron"></i>
-                    </div>
-                    <div id="docInfoContent" style="display:none; padding: 16px 0 4px 0;">
-                        <div class="row g-3">
-                            <!-- Identity Proof -->
-                            <div class="col-md-6 col-lg-3">
-                                <div class="doc-cat-card">
-                                    <div class="doc-cat-title"><i class="fa-solid fa-id-card me-1 text-blue-500"></i>🪪 Identity Proof <small class="text-muted">(any one)</small></div>
-                                    <ul class="doc-cat-list">
-                                        <li>Aadhaar Card</li>
-                                        <li>Passport</li>
-                                        <li>Voter ID Card</li>
-                                        <li>Driving Licence</li>
-                                        <li>Ration Card (with photo)</li>
-                                        <li>Bank Certificate (branch manager signed)</li>
-                                    </ul>
-                                </div>
-                            </div>
-                            <!-- Address Proof -->
-                            <div class="col-md-6 col-lg-3">
-                                <div class="doc-cat-card">
-                                    <div class="doc-cat-title"><i class="fa-solid fa-house me-1 text-green-500"></i>🏠 Address Proof <small class="text-muted">(any one)</small></div>
-                                    <ul class="doc-cat-list">
-                                        <li>Aadhaar Card</li>
-                                        <li>Passport</li>
-                                        <li>Voter ID Card</li>
-                                        <li>Driving Licence</li>
-                                        <li>Bank Statement (last 3 months)</li>
-                                        <li>Electricity / Water / Gas Bill (last 3 months)</li>
-                                        <li>Post Office Passbook</li>
-                                    </ul>
-                                </div>
-                            </div>
-                            <!-- DOB Proof -->
-                            <div class="col-md-6 col-lg-3">
-                                <div class="doc-cat-card">
-                                    <div class="doc-cat-title"><i class="fa-solid fa-calendar me-1 text-orange-500"></i>📅 DOB Proof <small class="text-muted">(any one)</small></div>
-                                    <ul class="doc-cat-list">
-                                        <li>Aadhaar Card</li>
-                                        <li>Birth Certificate</li>
-                                        <li>10th Class Marksheet</li>
-                                        <li>Passport</li>
-                                        <li>Driving Licence</li>
-                                        <li>Marriage Certificate (for DOB)</li>
-                                    </ul>
-                                </div>
-                            </div>
-                            <!-- Photo & Signature -->
-                            <div class="col-md-6 col-lg-3">
-                                <div class="doc-cat-card">
-                                    <div class="doc-cat-title"><i class="fa-solid fa-camera me-1 text-purple-500"></i>📷 Photo & Signature</div>
-                                    <ul class="doc-cat-list">
-                                        <li><strong>Photo:</strong> JPG/PNG<br><span class="text-muted" style="font-size:11px;">200×230 px · 20–50 KB</span></li>
-                                        <li><strong>Signature:</strong> JPG/PNG<br><span class="text-muted" style="font-size:11px;">140×60 px · 10–20 KB</span></li>
-                                    </ul>
-                                    <div class="doc-pdf-spec mt-2">
-                                        <div class="fw-semibold mb-1" style="font-size:11px; color:#1a3773;">📄 PDF Documents</div>
-                                        <table style="font-size:11px; width:100%; border-collapse:collapse;">
-                                            <tr><td style="color:#555; padding:1px 0;">Format</td><td><strong>PDF only</strong></td></tr>
-                                            <tr><td style="color:#555; padding:1px 0;">Size</td><td><strong>300 KB – 1 MB</strong></td></tr>
-                                            <tr><td style="color:#555; padding:1px 0;">Pages</td><td><strong>Single or multi-page</strong></td></tr>
-                                        </table>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                <!-- Document Requirements Info Panel Removed as requested -->
 
                 <div class="step-body">
-                    <div class="row g-4">
-                        <!-- Applicant Photo -->
+                    
+                    <!-- SECTION 1: Document Type Selection -->
+                    <h5 class="mb-3 text-primary border-bottom pb-2">Section 1: Select Document Types</h5>
+                    <div class="row g-4 mb-5">
+                        <div class="col-md-4" id="sel_id_proof" style="display:none;">
+                            <label class="form-label">Identity Proof <span class="text-danger">*</span></label>
+                            <select class="form-select" name="id_proof_type" id="id_proof_type" required>
+                                <option value="">[ Select Document ▼ ]</option>
+                                <option value="Aadhaar Card" <?= ($form['id_proof_type']??'')=='Aadhaar Card' ? 'selected':'' ?>>Aadhaar Card</option>
+                                <option value="Passport" <?= ($form['id_proof_type']??'')=='Passport' ? 'selected':'' ?>>Passport</option>
+                                <option value="Voter ID Card" <?= ($form['id_proof_type']??'')=='Voter ID Card' ? 'selected':'' ?>>Voter ID Card</option>
+                                <option value="Driving Licence" <?= ($form['id_proof_type']??'')=='Driving Licence' ? 'selected':'' ?>>Driving Licence</option>
+                                <option value="Ration Card" <?= ($form['id_proof_type']??'')=='Ration Card' ? 'selected':'' ?>>Ration Card</option>
+                                <option value="Bank Certificate" <?= ($form['id_proof_type']??'')=='Bank Certificate' ? 'selected':'' ?>>Bank Certificate</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4" id="sel_address_proof" style="display:none;">
+                            <label class="form-label">Address Proof <span class="text-danger">*</span></label>
+                            <select class="form-select" name="address_proof_type" id="address_proof_type" required>
+                                <option value="">[ Select Document ▼ ]</option>
+                                <option value="Aadhaar Card" <?= ($form['address_proof_type']??'')=='Aadhaar Card' ? 'selected':'' ?>>Aadhaar Card</option>
+                                <option value="Passport" <?= ($form['address_proof_type']??'')=='Passport' ? 'selected':'' ?>>Passport</option>
+                                <option value="Voter ID Card" <?= ($form['address_proof_type']??'')=='Voter ID Card' ? 'selected':'' ?>>Voter ID Card</option>
+                                <option value="Driving Licence" <?= ($form['address_proof_type']??'')=='Driving Licence' ? 'selected':'' ?>>Driving Licence</option>
+                                <option value="Bank Statement" <?= ($form['address_proof_type']??'')=='Bank Statement' ? 'selected':'' ?>>Bank Statement</option>
+                                <option value="Utility Bill" <?= ($form['address_proof_type']??'')=='Utility Bill' ? 'selected':'' ?>>Utility Bill</option>
+                                <option value="Post Office Passbook" <?= ($form['address_proof_type']??'')=='Post Office Passbook' ? 'selected':'' ?>>Post Office Passbook</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4" id="sel_dob_proof" style="display:none;">
+                            <label class="form-label">DOB Proof <span class="text-danger">*</span></label>
+                            <select class="form-select" name="dob_proof_type" id="dob_proof_type" required>
+                                <option value="">[ Select Document ▼ ]</option>
+                                <option value="Aadhaar Card" <?= ($form['dob_proof_type']??'')=='Aadhaar Card' ? 'selected':'' ?>>Aadhaar Card</option>
+                                <option value="Birth Certificate" <?= ($form['dob_proof_type']??'')=='Birth Certificate' ? 'selected':'' ?>>Birth Certificate</option>
+                                <option value="10th Class Marksheet" <?= ($form['dob_proof_type']??'')=='10th Class Marksheet' ? 'selected':'' ?>>10th Class Marksheet</option>
+                                <option value="Passport" <?= ($form['dob_proof_type']??'')=='Passport' ? 'selected':'' ?>>Passport</option>
+                                <option value="Driving Licence" <?= ($form['dob_proof_type']??'')=='Driving Licence' ? 'selected':'' ?>>Driving Licence</option>
+                                <option value="Marriage Certificate" <?= ($form['dob_proof_type']??'')=='Marriage Certificate' ? 'selected':'' ?>>Marriage Certificate</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- SECTION 2: File Upload Area -->
+                    <h5 class="mb-3 text-primary border-bottom pb-2">Section 2: Upload Documents</h5>
+                    <div class="row g-4 mb-4" id="section2_uploads">
+                        
+                        <!-- ID Proof Upload -->
+                        <div class="col-md-6 doc-card" id="doc_id_proof" style="display:none;">
+                            <div class="upload-card required-doc">
+                                <div class="upload-header">
+                                    <i class="fa-solid fa-passport"></i>
+                                    <div>
+                                        <div class="upload-title">Identity Proof: <span id="lbl_id_proof" class="fw-bold text-primary"></span></div>
+                                        <div class="upload-hint">JPG, PNG, PDF (Max 2MB)</div>
+                                    </div>
+                                </div>
+                                <div class="upload-preview-area" id="previewIdProof">
+                                    <?php if (!empty($form['id_proof'])): ?>
+                                        <i class="fa-solid fa-check-circle text-success fa-2x"></i>
+                                        <span>File uploaded: <?= htmlspecialchars($form['id_proof']) ?></span>
+                                    <?php else: ?>
+                                        <i class="fa-solid fa-cloud-upload-alt"></i>
+                                        <span>Drag file here or Click to Upload</span>
+                                    <?php endif; ?>
+                                </div>
+                                <input type="file" class="upload-input" name="id_proof" id="idProofInput"
+                                       accept=".jpg,.jpeg,.png,.pdf" data-preview="previewIdProof">
+                            </div>
+                        </div>
+
+                        <!-- Address Proof Upload -->
+                        <div class="col-md-6 doc-card" id="doc_address_proof" style="display:none;">
+                            <div class="upload-card required-doc">
+                                <div class="upload-header">
+                                    <i class="fa-solid fa-home"></i>
+                                    <div>
+                                        <div class="upload-title">Address Proof: <span id="lbl_address_proof" class="fw-bold text-primary"></span></div>
+                                        <div class="upload-hint">JPG, PNG, PDF (Max 2MB)</div>
+                                    </div>
+                                </div>
+                                <div class="upload-preview-area" id="previewAddressProof">
+                                    <?php if (!empty($form['address_proof'])): ?>
+                                        <i class="fa-solid fa-check-circle text-success fa-2x"></i>
+                                        <span>File uploaded: <?= htmlspecialchars($form['address_proof']) ?></span>
+                                    <?php else: ?>
+                                        <i class="fa-solid fa-cloud-upload-alt"></i>
+                                        <span>Drag file here or Click to Upload</span>
+                                    <?php endif; ?>
+                                </div>
+                                <input type="file" class="upload-input" name="address_proof" id="addressProofInput"
+                                       accept=".jpg,.jpeg,.png,.pdf" data-preview="previewAddressProof">
+                            </div>
+                        </div>
+
+                        <!-- DOB Proof Upload -->
+                        <div class="col-md-6 doc-card" id="doc_dob" style="display:none;">
+                            <div class="upload-card required-doc">
+                                <div class="upload-header">
+                                    <i class="fa-solid fa-baby"></i>
+                                    <div>
+                                        <div class="upload-title">DOB Proof: <span id="lbl_dob_proof" class="fw-bold text-primary"></span></div>
+                                        <div class="upload-hint">JPG, PNG, PDF (Max 2MB)</div>
+                                    </div>
+                                </div>
+                                <div class="upload-preview-area" id="previewBirth">
+                                    <?php if (!empty($form['birth_certificate'])): ?>
+                                        <i class="fa-solid fa-check-circle text-success fa-2x"></i>
+                                        <span>File uploaded: <?= htmlspecialchars($form['birth_certificate']) ?></span>
+                                    <?php else: ?>
+                                        <i class="fa-solid fa-cloud-upload-alt"></i>
+                                        <span>Drag file here or Click to Upload</span>
+                                    <?php endif; ?>
+                                </div>
+                                <input type="file" class="upload-input" name="birth_certificate" id="birthInput"
+                                       accept=".jpg,.jpeg,.png,.pdf" data-preview="previewBirth">
+                            </div>
+                        </div>
+
+                        <!-- Photo Upload (Always present) -->
                         <div class="col-md-6 doc-card" id="doc_photo">
                             <div class="upload-card required-doc">
                                 <div class="upload-header">
                                     <i class="fa-solid fa-user-circle"></i>
                                     <div>
                                         <div class="upload-title">Applicant Photo <span class="badge bg-danger ms-1">Required</span></div>
-                                        <div class="upload-hint">JPG or PNG, Max 2MB</div>
+                                        <div class="upload-hint">JPG/PNG (Max 2MB)</div>
                                     </div>
                                 </div>
                                 <div class="upload-preview-area" id="previewPhoto">
@@ -488,7 +537,7 @@ $states = [
                                         <img src="../storage/uploads/<?= htmlspecialchars($form['photo']) ?>" class="preview-img">
                                     <?php else: ?>
                                         <i class="fa-solid fa-cloud-upload-alt"></i>
-                                        <span>Click or drag to upload</span>
+                                        <span>Drag file here or Click to Upload</span>
                                     <?php endif; ?>
                                 </div>
                                 <input type="file" class="upload-input" name="photo" id="photoInput"
@@ -496,14 +545,37 @@ $states = [
                             </div>
                         </div>
 
-                        <!-- Aadhaar Copy -->
-                        <div class="col-md-6 doc-card" id="doc_aadhaar">
+                        <!-- Signature Upload (Always present) -->
+                        <div class="col-md-6 doc-card" id="doc_signature">
+                            <div class="upload-card required-doc">
+                                <div class="upload-header">
+                                    <i class="fa-solid fa-signature"></i>
+                                    <div>
+                                        <div class="upload-title">Signature <span class="badge bg-danger ms-1">Required</span></div>
+                                        <div class="upload-hint">JPG/PNG (Max 2MB)</div>
+                                    </div>
+                                </div>
+                                <div class="upload-preview-area" id="previewSig">
+                                    <?php if (!empty($form['signature_file'])): ?>
+                                        <img src="../storage/uploads/<?= htmlspecialchars($form['signature_file']) ?>" class="preview-img">
+                                    <?php else: ?>
+                                        <i class="fa-solid fa-cloud-upload-alt"></i>
+                                        <span>Drag file here or Click to Upload</span>
+                                    <?php endif; ?>
+                                </div>
+                                <input type="file" class="upload-input" name="signature_file" id="sigInput"
+                                       accept=".jpg,.jpeg,.png" data-preview="previewSig">
+                            </div>
+                        </div>
+
+                        <!-- Aadhaar Copy Upload (Backup/Alternative) -->
+                        <div class="col-md-6 doc-card" id="doc_aadhaar" style="display:none;">
                             <div class="upload-card required-doc">
                                 <div class="upload-header">
                                     <i class="fa-solid fa-id-card"></i>
                                     <div>
                                         <div class="upload-title">Aadhaar Copy <span class="badge bg-danger ms-1">Required</span></div>
-                                        <div class="upload-hint">JPG, PNG or PDF, Max 2MB</div>
+                                        <div class="upload-hint">JPG, PNG, PDF (Max 2MB)</div>
                                     </div>
                                 </div>
                                 <div class="upload-preview-area" id="previewAadhaar">
@@ -512,7 +584,7 @@ $states = [
                                         <span>File uploaded</span>
                                     <?php else: ?>
                                         <i class="fa-solid fa-cloud-upload-alt"></i>
-                                        <span>Click or drag to upload</span>
+                                        <span>Drag file here or Click to Upload</span>
                                     <?php endif; ?>
                                 </div>
                                 <input type="file" class="upload-input" name="aadhaar_file" id="aadhaarInput"
@@ -520,37 +592,14 @@ $states = [
                             </div>
                         </div>
 
-                        <!-- Signature -->
-                        <div class="col-md-6 doc-card" id="doc_signature">
-                            <div class="upload-card">
-                                <div class="upload-header">
-                                    <i class="fa-solid fa-signature"></i>
-                                    <div>
-                                        <div class="upload-title">Signature <span class="badge bg-secondary ms-1">Required</span></div>
-                                        <div class="upload-hint">JPG or PNG, Max 2MB</div>
-                                    </div>
-                                </div>
-                                <div class="upload-preview-area" id="previewSig">
-                                    <?php if (!empty($form['signature_file'])): ?>
-                                        <img src="../storage/uploads/<?= htmlspecialchars($form['signature_file']) ?>" class="preview-img">
-                                    <?php else: ?>
-                                        <i class="fa-solid fa-cloud-upload-alt"></i>
-                                        <span>Click or drag to upload</span>
-                                    <?php endif; ?>
-                                </div>
-                                <input type="file" class="upload-input" name="signature_file" id="sigInput"
-                                       accept=".jpg,.jpeg,.png" data-preview="previewSig">
-                            </div>
-                        </div>
-
                         <!-- Existing PAN Copy -->
-                        <div class="col-md-6 doc-card" id="doc_pan_copy">
+                        <div class="col-md-6 doc-card" id="doc_pan_copy" style="display:none;">
                             <div class="upload-card">
                                 <div class="upload-header">
                                     <i class="fa-solid fa-credit-card"></i>
                                     <div>
                                         <div class="upload-title">Existing PAN Copy <span class="badge bg-secondary ms-1">If Applicable</span></div>
-                                        <div class="upload-hint">JPG, PNG or PDF, Max 2MB</div>
+                                        <div class="upload-hint">JPG, PNG, PDF (Max 2MB)</div>
                                     </div>
                                 </div>
                                 <div class="upload-preview-area" id="previewPanCopy">
@@ -559,7 +608,7 @@ $states = [
                                         <span>File uploaded</span>
                                     <?php else: ?>
                                         <i class="fa-solid fa-cloud-upload-alt"></i>
-                                        <span>Click or drag to upload</span>
+                                        <span>Drag file here or Click to Upload</span>
                                     <?php endif; ?>
                                 </div>
                                 <input type="file" class="upload-input" name="pan_copy_file" id="panCopyInput"
@@ -567,7 +616,7 @@ $states = [
                             </div>
                         </div>
 
-                        <!-- Supporting Document -->
+                        <!-- Supporting Document (Correction) -->
                         <div class="col-md-6 doc-card" id="doc_supporting" style="display:none;">
                             <div class="upload-card required-doc">
                                 <div class="upload-header">
@@ -583,35 +632,11 @@ $states = [
                                         <span>File uploaded</span>
                                     <?php else: ?>
                                         <i class="fa-solid fa-cloud-upload-alt"></i>
-                                        <span>Click or drag to upload</span>
+                                        <span>Drag file here or Click to Upload</span>
                                     <?php endif; ?>
                                 </div>
                                 <input type="file" class="upload-input" name="supporting_doc" id="suppInput"
                                        accept=".jpg,.jpeg,.png,.pdf" data-preview="previewSupp">
-                            </div>
-                        </div>
-
-                        <!-- Birth Certificate -->
-                        <div class="col-md-6 doc-card" id="doc_birth" style="display:none;">
-                            <div class="upload-card required-doc">
-                                <div class="upload-header">
-                                    <i class="fa-solid fa-baby"></i>
-                                    <div>
-                                        <div class="upload-title">Birth Certificate <span class="badge bg-danger ms-1">Required</span></div>
-                                        <div class="upload-hint">Proof of Age (JPG/PNG/PDF)</div>
-                                    </div>
-                                </div>
-                                <div class="upload-preview-area" id="previewBirth">
-                                    <?php if (!empty($form['birth_certificate'])): ?>
-                                        <i class="fa-solid fa-check-circle text-success fa-2x"></i>
-                                        <span>File uploaded</span>
-                                    <?php else: ?>
-                                        <i class="fa-solid fa-cloud-upload-alt"></i>
-                                        <span>Click or drag to upload</span>
-                                    <?php endif; ?>
-                                </div>
-                                <input type="file" class="upload-input" name="birth_certificate" id="birthInput"
-                                       accept=".jpg,.jpeg,.png,.pdf" data-preview="previewBirth">
                             </div>
                         </div>
 
@@ -622,7 +647,7 @@ $states = [
                                     <i class="fa-solid fa-id-card-clip"></i>
                                     <div>
                                         <div class="upload-title">Guardian Aadhaar <span class="badge bg-danger ms-1">Required</span></div>
-                                        <div class="upload-hint">JPG, PNG or PDF, Max 2MB</div>
+                                        <div class="upload-hint">JPG, PNG, PDF (Max 2MB)</div>
                                     </div>
                                 </div>
                                 <div class="upload-preview-area" id="previewGuardianAadhaar">
@@ -631,59 +656,11 @@ $states = [
                                         <span>File uploaded</span>
                                     <?php else: ?>
                                         <i class="fa-solid fa-cloud-upload-alt"></i>
-                                        <span>Click or drag to upload</span>
+                                        <span>Drag file here or Click to Upload</span>
                                     <?php endif; ?>
                                 </div>
                                 <input type="file" class="upload-input" name="guardian_aadhaar" id="guardianAadhaarInput"
                                        accept=".jpg,.jpeg,.png,.pdf" data-preview="previewGuardianAadhaar">
-                            </div>
-                        </div>
-
-                        <!-- General ID Proof -->
-                        <div class="col-md-6 doc-card" id="doc_id_proof" style="display:none;">
-                            <div class="upload-card required-doc">
-                                <div class="upload-header">
-                                    <i class="fa-solid fa-passport"></i>
-                                    <div>
-                                        <div class="upload-title">Proof of Identity <span class="badge bg-danger ms-1">Required</span></div>
-                                        <div class="upload-hint">JPG, PNG or PDF, Max 2MB</div>
-                                    </div>
-                                </div>
-                                <div class="upload-preview-area" id="previewIdProof">
-                                    <?php if (!empty($form['id_proof'])): ?>
-                                        <i class="fa-solid fa-check-circle text-success fa-2x"></i>
-                                        <span>File uploaded</span>
-                                    <?php else: ?>
-                                        <i class="fa-solid fa-cloud-upload-alt"></i>
-                                        <span>Click or drag to upload</span>
-                                    <?php endif; ?>
-                                </div>
-                                <input type="file" class="upload-input" name="id_proof" id="idProofInput"
-                                       accept=".jpg,.jpeg,.png,.pdf" data-preview="previewIdProof">
-                            </div>
-                        </div>
-
-                        <!-- Address Proof -->
-                        <div class="col-md-6 doc-card" id="doc_address_proof" style="display:none;">
-                            <div class="upload-card required-doc">
-                                <div class="upload-header">
-                                    <i class="fa-solid fa-home"></i>
-                                    <div>
-                                        <div class="upload-title">Address Proof <span class="badge bg-danger ms-1">Required</span></div>
-                                        <div class="upload-hint">JPG, PNG or PDF, Max 2MB</div>
-                                    </div>
-                                </div>
-                                <div class="upload-preview-area" id="previewAddressProof">
-                                    <?php if (!empty($form['address_proof'])): ?>
-                                        <i class="fa-solid fa-check-circle text-success fa-2x"></i>
-                                        <span>File uploaded</span>
-                                    <?php else: ?>
-                                        <i class="fa-solid fa-cloud-upload-alt"></i>
-                                        <span>Click or drag to upload</span>
-                                    <?php endif; ?>
-                                </div>
-                                <input type="file" class="upload-input" name="address_proof" id="addressProofInput"
-                                       accept=".jpg,.jpeg,.png,.pdf" data-preview="previewAddressProof">
                             </div>
                         </div>
 
@@ -694,7 +671,7 @@ $states = [
                                     <i class="fa-solid fa-file-shield"></i>
                                     <div>
                                         <div class="upload-title">Proof of Loss / FIR <span class="badge bg-secondary ms-1">Optional</span></div>
-                                        <div class="upload-hint">JPG, PNG or PDF, Max 2MB</div>
+                                        <div class="upload-hint">JPG, PNG, PDF (Max 2MB)</div>
                                     </div>
                                 </div>
                                 <div class="upload-preview-area" id="previewProofOfLoss">
@@ -703,7 +680,7 @@ $states = [
                                         <span>File uploaded</span>
                                     <?php else: ?>
                                         <i class="fa-solid fa-cloud-upload-alt"></i>
-                                        <span>Click or drag to upload</span>
+                                        <span>Drag file here or Click to Upload</span>
                                     <?php endif; ?>
                                 </div>
                                 <input type="file" class="upload-input" name="proof_of_loss" id="proofOfLossInput"
@@ -718,7 +695,7 @@ $states = [
                                     <i class="fa-solid fa-ring"></i>
                                     <div>
                                         <div class="upload-title">Marriage Certificate <span class="badge bg-danger ms-1">Required</span></div>
-                                        <div class="upload-hint">JPG, PNG or PDF, Max 2MB</div>
+                                        <div class="upload-hint">JPG, PNG, PDF (Max 2MB)</div>
                                     </div>
                                 </div>
                                 <div class="upload-preview-area" id="previewMarriageCert">
@@ -727,14 +704,16 @@ $states = [
                                         <span>File uploaded</span>
                                     <?php else: ?>
                                         <i class="fa-solid fa-cloud-upload-alt"></i>
-                                        <span>Click or drag to upload</span>
+                                        <span>Drag file here or Click to Upload</span>
                                     <?php endif; ?>
                                 </div>
                                 <input type="file" class="upload-input" name="marriage_certificate" id="marriageCertInput"
                                        accept=".jpg,.jpeg,.png,.pdf" data-preview="previewMarriageCert">
                             </div>
                         </div>
+
                     </div>
+                    <!-- END Section 2 -->
 
                     <div class="info-box mt-4">
                         <i class="fa-solid fa-shield-halved me-2"></i>
@@ -792,7 +771,10 @@ $states = [
 <div class="modal fade" id="successModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content success-modal-content">
-            <div class="modal-body text-center p-5">
+            <div class="modal-header border-0 pb-0">
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" onclick="window.location.href='index.php'"></button>
+            </div>
+            <div class="modal-body text-center p-5 pt-2">
                 <div class="success-icon mb-4">
                     <i class="fa-solid fa-circle-check"></i>
                 </div>
@@ -804,7 +786,7 @@ $states = [
                 </div>
                 <p class="text-muted small mt-3">Save this number to track your application status.</p>
                 <div class="d-flex flex-wrap gap-2 justify-content-center mt-4">
-                    <a href="#" id="downloadReceiptBtn" target="_blank" class="btn btn-success px-4"><i class="fa-solid fa-file-pdf me-2"></i>Download Receipt</a>
+                    <a href="#" id="downloadReceiptBtn" target="_blank" class="btn btn-success px-4"><i class="fa-solid fa-file-pdf me-2"></i>Download Form 49A</a>
                     <a href="track.php" class="btn btn-primary px-4"><i class="fa-solid fa-magnifying-glass me-2"></i>Track</a>
                     <a href="index.php" class="btn btn-outline-secondary px-4">Home</a>
                 </div>
@@ -814,6 +796,6 @@ $states = [
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-<script src="assets/js/wizard.js"></script>
+<script src="assets/js/wizard.js?v=<?= time() ?>"></script>
 </body>
 </html>

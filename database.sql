@@ -113,6 +113,26 @@ CREATE TABLE applications (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- ============================================================
+-- v5 MIGRATION: Document Upload Redesign (application_documents table)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS application_documents (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    application_id INT NOT NULL,
+    document_category VARCHAR(100) NOT NULL,
+    document_type VARCHAR(100) NOT NULL,
+    file_path VARCHAR(500) NOT NULL,
+    uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Add document type columns to applications just in case (optional fallback)
+ALTER TABLE applications
+    ADD COLUMN IF NOT EXISTS id_proof_type VARCHAR(100) DEFAULT NULL AFTER id_proof,
+    ADD COLUMN IF NOT EXISTS address_proof_type VARCHAR(100) DEFAULT NULL AFTER address_proof,
+    ADD COLUMN IF NOT EXISTS dob_proof_type VARCHAR(100) DEFAULT NULL AFTER birth_certificate;
+-- ============================================================
+
 -- Insert default admin user (password: password123)
 INSERT IGNORE INTO users (name, email, password, role)
 VALUES ('Admin User', 'admin@pancardservices.local', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'admin');

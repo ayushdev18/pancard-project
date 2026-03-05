@@ -413,6 +413,51 @@ function validateStep(step) {
             }
         }
         return true;
+    } // End of Step 2 validation
+
+    if (step === 7) {
+        let valid = true;
+
+        // 1. Validate Dropdowns (Section 1) — only if their wrapper is visible
+        ['id_proof_type', 'address_proof_type', 'dob_proof_type'].forEach(id => {
+            const el = document.getElementById(id);
+            const wrapper = document.getElementById('sel_' + id.replace('_type', ''));
+            if (el && wrapper && wrapper.style.display !== 'none' && !el.value) {
+                showAlert('Please select the document type for all required categories in Section 1.');
+                el.classList.add('is-invalid');
+                valid = false;
+            } else if (el) {
+                el.classList.remove('is-invalid');
+            }
+        });
+
+        if (!valid) return false;
+
+        // 2. Validate File Uploads — loop all doc-cards and skip hidden ones
+        const allDocCards = document.querySelectorAll('#section2_uploads .doc-card');
+        for (const docCard of allDocCards) {
+            // Skip cards that are hidden
+            if (docCard.style.display === 'none') continue;
+
+            // Only validate cards that have the required-doc marker
+            const reqDoc = docCard.querySelector('.required-doc');
+            if (!reqDoc) continue;
+
+            const input = reqDoc.querySelector('.upload-input');
+            const preview = reqDoc.querySelector('.upload-preview-area');
+
+            // File is present if: input has file selected OR preview shows img/check icon
+            const hasFile = (input && input.files && input.files.length > 0)
+                || (preview && (preview.querySelector('.fa-check-circle') || preview.querySelector('img')));
+
+            if (!hasFile) {
+                showAlert('Please upload all required documents before proceeding.');
+                valid = false;
+                break;
+            }
+        }
+
+        return valid;
     }
 
     return true;
@@ -473,6 +518,15 @@ function collectStepData(step) {
     }
 
     if (step === 7) {
+        ['id_proof_type', 'address_proof_type', 'dob_proof_type'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el && el.closest('.doc-card') && el.closest('.doc-card').style.display !== 'none') {
+                fd.append(id, el.value);
+            } else if (el && document.getElementById('sel_' + id.replace('_type', '')) && document.getElementById('sel_' + id.replace('_type', '')).style.display !== 'none') {
+                fd.append(id, el.value);
+            }
+        });
+
         ['photoInput', 'aadhaarInput', 'sigInput', 'panCopyInput', 'suppInput', 'birthInput', 'guardianAadhaarInput', 'idProofInput', 'addressProofInput', 'proofOfLossInput', 'marriageCertInput'].forEach(id => {
             const el = document.getElementById(id);
             if (el?.files[0]) {
@@ -546,7 +600,7 @@ function prevStep() {
 }
 
 // ════════════════════════════════════════════════════════════════
-//  FILE UPLOAD PREVIEWS
+//  FILE UPLOAD PREVIEWS & VALIDATION
 // ════════════════════════════════════════════════════════════════
 function initFileUploads() {
     document.querySelectorAll('.upload-input').forEach(input => {
@@ -557,39 +611,78 @@ function initFileUploads() {
 
             if (!file) return;
 
-            // Client-side size check (2MB)
-            if (file.size > 2 * 1024 * 1024) {
-                showAlert(`File "${file.name}" exceeds 2MB limit. Please choose a smaller file.`);
-                this.value = '';
-                return;
-            }
+            const isPhoto = this.name === 'photo';
+            const isSig = this.name === 'signature_file';
 
-            // Client-side type check
-            const allowed = ['image/jpeg', 'image/png', 'application/pdf'];
+            // 1. Client-side type check
+            const allowed = (isPhoto || isSig) ? ['image/jpeg', 'image/png'] : ['image/jpeg', 'image/png', 'application/pdf'];
             if (!allowed.includes(file.type)) {
-                showAlert(`Invalid file type for "${this.name}". Allowed: JPG, PNG, PDF.`);
+                showAlert(`Invalid file type for this field. Allowed: ${(isPhoto || isSig) ? 'JPG, PNG' : 'JPG, PNG, PDF'}.`);
                 this.value = '';
                 return;
             }
 
-            clearAlert();
-            previewEl.classList.add('has-file');
-
-            if (file.type.startsWith('image/')) {
-                const reader = new FileReader();
-                reader.onload = e => {
-                    previewEl.innerHTML = `<img src="${e.target.result}" class="preview-img" alt="Preview">`;
-                };
-                reader.readAsDataURL(file);
-            } else {
-                // PDF
-                previewEl.innerHTML = `
-                    <i class="fa-solid fa-file-pdf text-danger fa-2x"></i>
-                    <span class="mt-1">${file.name}</span>
-                    <span class="text-muted" style="font-size:.75rem">${(file.size / 1024).toFixed(1)} KB</span>`;
+            // 2. Client-side size check (max 2MB for all files)
+            if (file.size > 2 * 1024 * 1024) {
+                showAlert(`File "${file.name}" exceeds 2MB limit. Please upload a smaller file.`);
+                this.value = '';
+                return;
             }
+
+            // Helper to show preview
+            const triggerPreview = (fileObj) => {
+                clearAlert();
+                previewEl.classList.add('has-file');
+                if (fileObj.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = e => {
+                        previewEl.innerHTML = `<img src="${e.target.result}" class="preview-img" alt="Preview">`;
+                    };
+                    reader.readAsDataURL(fileObj);
+                } else {
+                    previewEl.innerHTML = `
+                        <i class="fa-solid fa-file-pdf text-danger fa-2x"></i>
+                        <span class="mt-1">${fileObj.name}</span>
+                        <span class="text-muted" style="font-size:.75rem">${(fileObj.size / 1024).toFixed(1)} KB</span>`;
+                }
+            };
+
+            // 3. Show preview (no strict dimension check)
+            triggerPreview(file);
         });
     });
+
+    // Handle Document Selection Dropdowns (Section 1) -> Toggling Uploads (Section 2)
+    const setupDocDependency = (selectId, uploadCardId, labelId) => {
+        const selectEl = document.getElementById(selectId);
+        const uploadCard = document.getElementById(uploadCardId);
+        const label = document.getElementById(labelId);
+
+        if (selectEl && uploadCard) {
+            // Initial check on load
+            if (selectEl.value && document.getElementById('sel_' + selectId.replace('_type', '')) && document.getElementById('sel_' + selectId.replace('_type', '')).style.display !== 'none') {
+                uploadCard.style.display = 'block';
+                if (label) label.textContent = selectEl.value;
+            } else {
+                uploadCard.style.display = 'none';
+            }
+
+            // Change listener
+            selectEl.addEventListener('change', function () {
+                if (this.value) {
+                    uploadCard.style.display = 'block';
+                    if (label) label.textContent = this.value;
+                } else {
+                    uploadCard.style.display = 'none';
+                    if (label) label.textContent = '';
+                }
+            });
+        }
+    };
+
+    setupDocDependency('id_proof_type', 'doc_id_proof', 'lbl_id_proof');
+    setupDocDependency('address_proof_type', 'doc_address_proof', 'lbl_address_proof');
+    setupDocDependency('dob_proof_type', 'doc_dob', 'lbl_dob_proof');
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -696,12 +789,12 @@ async function populateReview() {
                     ${d.aadhaar_file ? rvFile('Aadhaar Copy', d.aadhaar_file) : ''}
                     ${rvFile('Signature', d.signature_file)}
                     ${d.pan_copy_file ? rvFile('PAN Copy', d.pan_copy_file) : ''}
-                    ${d.id_proof ? rvFile('Proof of Identity', d.id_proof) : ''}
-                    ${d.address_proof ? rvFile('Address Proof', d.address_proof) : ''}
+                    ${d.id_proof ? rvFile('Proof of Identity' + (d.id_proof_type ? ` (${d.id_proof_type})` : ''), d.id_proof) : ''}
+                    ${d.address_proof ? rvFile('Address Proof' + (d.address_proof_type ? ` (${d.address_proof_type})` : ''), d.address_proof) : ''}
                     ${d.proof_of_loss ? rvFile('Proof of Loss (FIR)', d.proof_of_loss) : ''}
                     ${d.marriage_certificate ? rvFile('Marriage Certificate', d.marriage_certificate) : ''}
                     ${d.supporting_doc ? rvFile('Supporting Document', d.supporting_doc) : ''}
-                    ${d.birth_certificate ? rvFile('Birth Certificate', d.birth_certificate) : ''}
+                    ${d.birth_certificate ? rvFile('Birth/DOB Proof' + (d.dob_proof_type ? ` (${d.dob_proof_type})` : ''), d.birth_certificate) : ''}
                     ${d.guardian_aadhaar ? rvFile('Guardian Aadhaar', d.guardian_aadhaar) : ''}
                 </div>
             </div>
@@ -716,33 +809,74 @@ async function populateReview() {
 // ════════════════════════════════════════════════════════════════
 function renderStep7() {
     const service = getSelectedService();
+
+    // Arrays of elements to hide initially
+    const selWrappers = ['sel_id_proof', 'sel_address_proof', 'sel_dob_proof'];
+    const uploadCards = ['doc_photo', 'doc_aadhaar', 'doc_signature', 'doc_pan_copy', 'doc_supporting', 'doc_dob', 'doc_guardian_aadhaar', 'doc_id_proof', 'doc_address_proof', 'doc_proof_of_loss', 'doc_marriage_certificate'];
+
     // Reset all
-    const allCards = ['doc_photo', 'doc_aadhaar', 'doc_signature', 'doc_pan_copy', 'doc_supporting', 'doc_birth', 'doc_guardian_aadhaar', 'doc_id_proof', 'doc_address_proof', 'doc_proof_of_loss', 'doc_marriage_certificate'];
-    allCards.forEach(id => {
+    selWrappers.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+        // Reset valid state on hide
+        const select = el.querySelector('select');
+        if (select) select.classList.remove('is-invalid');
+    });
+
+    uploadCards.forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = 'none';
     });
 
-    // Show appropriate cards based on service
+    // Helper to unhide an array of element IDs
+    const showEls = (ids) => {
+        ids.forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.style.display = 'block';
+        });
+    };
+
+    // Note: doc_id_proof, doc_address_proof, doc_dob handling is dynamic based on the dropdowns. 
+    // If a service requires the dropdown, we show the dropdown wrapper (`sel_*`). 
+    // The dropdown's change listener (setup in initFileUploads) will show the actual upload card (`doc_*`).
+
     if (service === 'Apply New PAN Card') {
-        ['doc_photo', 'doc_aadhaar', 'doc_signature'].forEach(id => document.getElementById(id).style.display = 'block');
+        showEls(['sel_id_proof', 'sel_address_proof', 'sel_dob_proof']);
+        showEls(['doc_photo', 'doc_signature', 'doc_aadhaar']);
     } else if (service === 'PAN Card Correction') {
-        ['doc_photo', 'doc_signature', 'doc_pan_copy', 'doc_id_proof', 'doc_supporting'].forEach(id => document.getElementById(id).style.display = 'block');
+        showEls(['sel_id_proof', 'sel_address_proof', 'sel_dob_proof']);
+        showEls(['doc_photo', 'doc_signature', 'doc_pan_copy', 'doc_supporting']);
     } else if (service === 'Minor to Major PAN') {
-        ['doc_photo', 'doc_signature', 'doc_birth', 'doc_guardian_aadhaar'].forEach(id => document.getElementById(id).style.display = 'block');
+        showEls(['sel_dob_proof']);
+        showEls(['doc_photo', 'doc_signature', 'doc_guardian_aadhaar']);
     } else if (service === 'Duplicate PAN Card') {
-        ['doc_id_proof', 'doc_address_proof', 'doc_pan_copy'].forEach(id => document.getElementById(id).style.display = 'block');
+        showEls(['sel_id_proof', 'sel_address_proof']);
+        showEls(['doc_photo', 'doc_signature', 'doc_pan_copy']);
     } else if (service === 'Lost / Damaged PAN') {
-        ['doc_id_proof', 'doc_photo', 'doc_aadhaar', 'doc_proof_of_loss'].forEach(id => document.getElementById(id).style.display = 'block');
+        showEls(['sel_id_proof']);
+        showEls(['doc_photo', 'doc_signature', 'doc_aadhaar', 'doc_proof_of_loss']);
     } else if (service === 'PAN After Marriage') {
-        ['doc_marriage_certificate', 'doc_id_proof', 'doc_pan_copy'].forEach(id => document.getElementById(id).style.display = 'block');
+        showEls(['sel_id_proof', 'sel_address_proof', 'sel_dob_proof']);
+        showEls(['doc_photo', 'doc_signature', 'doc_marriage_certificate', 'doc_pan_copy']);
     } else if (service === 'PAN 2.0 with QR Code') {
-        ['doc_photo', 'doc_signature', 'doc_id_proof', 'doc_address_proof'].forEach(id => document.getElementById(id).style.display = 'block');
+        showEls(['sel_id_proof', 'sel_address_proof']);
+        showEls(['doc_photo', 'doc_signature']);
     } else {
-        ['doc_photo', 'doc_aadhaar', 'doc_signature', 'doc_pan_copy'].forEach(id => document.getElementById(id).style.display = 'block');
+        // Fallback
+        showEls(['sel_id_proof', 'sel_address_proof', 'sel_dob_proof']);
+        showEls(['doc_photo', 'doc_signature', 'doc_aadhaar', 'doc_pan_copy']);
     }
 
-    // Auto-expand the info panel on first visit
+    // Trigger change events on visible dropdowns to ensure previous selections show the upload box
+    ['id_proof_type', 'address_proof_type', 'dob_proof_type'].forEach(id => {
+        const selectEl = document.getElementById(id);
+        const wrapper = document.getElementById('sel_' + id.replace('_type', ''));
+        if (selectEl && wrapper && wrapper.style.display !== 'none' && selectEl.value) {
+            selectEl.dispatchEvent(new Event('change'));
+        }
+    });
+
+    // Auto-expand the info panel on first visit (Removed Info Panel from HTML, but leaving JS wrapper if needed)
     const content = document.getElementById('docInfoContent');
     if (content && content.style.display === 'none') {
         content.style.display = 'block';

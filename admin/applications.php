@@ -231,25 +231,29 @@ $applications = array_filter($allApps, function($a) use ($filterStatus, $filterT
                                     <?php endif; ?>
                                 </td>
                                 <td>
-                                    <?php if (!empty($app['pdf_path'])): ?>
                                     <div class="d-flex gap-1 flex-wrap">
-                                        <a href="../public/download_pdf.php?file=<?= urlencode($app['pdf_path']) ?>&action=view"
-                                           target="_blank" class="btn btn-action btn-outline-danger" title="View PDF">
+                                        <a href="../public/view_pan_form.php?id=<?= $app['id'] ?>" target="_blank"
+                                           class="btn btn-action btn-outline-danger" title="View PDF">
                                             <i class="fa-solid fa-file-pdf"></i>
                                         </a>
-                                        <a href="../public/download_pdf.php?file=<?= urlencode($app['pdf_path']) ?>"
-                                           class="btn btn-action btn-outline-success" title="Download PDF">
-                                            <i class="fa-solid fa-download"></i>
+                                        <a href="../public/view_pan_form.php?id=<?= $app['id'] ?>&print=1" target="_blank"
+                                           class="btn btn-action btn-outline-success" title="Print/Save PDF">
+                                            <i class="fa-solid fa-print"></i>
                                         </a>
                                     </div>
-                                    <?php else: ?>
-                                        <span class="text-muted small">—</span>
-                                    <?php endif; ?>
                                 </td>
                                 <td>
-                                    <a href="view_application.php?id=<?= $app['id'] ?>" class="btn btn-action btn-outline-primary" title="View">
-                                        <i class="fa-solid fa-eye"></i>
-                                    </a>
+                                    <div class="d-flex gap-1 flex-wrap">
+                                        <a href="view_application.php?id=<?= $app['id'] ?>" class="btn btn-action btn-outline-primary" title="View">
+                                            <i class="fa-solid fa-eye"></i>
+                                        </a>
+                                        <form method="POST" action="delete_application.php" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this application permanently?');">
+                                            <input type="hidden" name="id" value="<?= $app['id'] ?>">
+                                            <button type="submit" class="btn btn-action btn-outline-danger" title="Delete">
+                                                <i class="fa-solid fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                             <?php endforeach; ?>

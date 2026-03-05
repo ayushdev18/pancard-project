@@ -587,6 +587,8 @@
         <div class="row g-3 justify-content-center">
             <?php
             $svcs = [
+                ['🪪', 'Apply New PAN',         'First-time PAN card application for Indian citizens.',       'new-pan-application.php'],
+                ['✏️', 'PAN Correction',        'Update Name, DOB, Address, or other details on PAN.',        'pan-correction.php'],
                 ['📋', 'Duplicate PAN Card',    'Reprint your existing PAN card without any data changes.',   'apply.php?service=duplicate'],
                 ['🔍', 'Lost / Damaged PAN',    'Replace a lost, stolen or damaged PAN card quickly.',        'apply.php?service=lost'],
                 ['🧑‍🎓','Minor to Major PAN',   'Upgrade your minor PAN card upon turning 18 years old.',     'apply.php?service=minor_major'],

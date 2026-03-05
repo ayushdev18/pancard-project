@@ -39,8 +39,7 @@ class Application {
             :ack_no, 'Submitted', :payment_status, :payment_txn_id, :user_id
         )";
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute([
+        $params = [
             ':service_type'        => $data['service_type'],
             ':service_track'       => $data['service_track'] ?? 'db_track',
             ':existing_pan'        => $data['existing_pan'] ?? null,
@@ -86,9 +85,105 @@ class Application {
             ':payment_status'      => $data['payment_status'] ?? 'Pending',
             ':payment_txn_id'      => $data['payment_txn_id'] ?? null,
             ':user_id'             => $data['user_id'] ?? null,
-        ]);
+        ];
 
-        return (int)$this->db->lastInsertId();
+        try {
+            $stmt = $this->db->prepare($sql);
+            $stmt->execute($params);
+            return (int)$this->db->lastInsertId();
+        } catch (PDOException $e) {
+            // 42S22 / 1054 = Unknown column — run auto-migration and retry once
+            if ($e->getCode() === '42S22' || strpos($e->getMessage(), '1054') !== false) {
+                $this->autoMigrate();
+                $stmt = $this->db->prepare($sql);
+                $stmt->execute($params);
+                return (int)$this->db->lastInsertId();
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Auto-migration: add all missing v3/v4 columns.
+     * MySQL 5.7+ compatible — uses INFORMATION_SCHEMA (not ADD COLUMN IF NOT EXISTS).
+     * Triggered automatically on first missing-column error.
+     */
+    private function autoMigrate(): void
+    {
+        $dbName = $this->db->query('SELECT DATABASE()')->fetchColumn();
+
+        $cols = [
+            // v3
+            'payment_status'      => "ENUM('Pending','Success','Failed') DEFAULT 'Pending'",
+            'payment_txn_id'      => "VARCHAR(100) DEFAULT NULL",
+            'rejection_reason'    => "TEXT DEFAULT NULL",
+            'api_status'          => "ENUM('Not Submitted','Submitted','Failed') DEFAULT 'Not Submitted'",
+            // v4
+            'service_track'       => "ENUM('api_track','db_track') NOT NULL DEFAULT 'db_track'",
+            'api_ack_no'          => "VARCHAR(50) DEFAULT NULL",
+            'pan_portal_url'      => "VARCHAR(500) DEFAULT NULL",
+            'app_type'            => "VARCHAR(100) DEFAULT NULL",
+            'category'            => "VARCHAR(100) DEFAULT NULL",
+            'pan_type'            => "VARCHAR(100) DEFAULT NULL",
+            'pdf_path'            => "VARCHAR(500) DEFAULT NULL",
+            // Step-7 doc type selectors
+            'id_proof_type'       => "VARCHAR(100) DEFAULT NULL",
+            'address_proof_type'  => "VARCHAR(100) DEFAULT NULL",
+            'dob_proof_type'      => "VARCHAR(100) DEFAULT NULL",
+            'pan_copy_type'       => "VARCHAR(100) DEFAULT NULL",
+            'marriage_cert_type'  => "VARCHAR(100) DEFAULT NULL",
+            'guardian_doc_type'   => "VARCHAR(100) DEFAULT NULL",
+            'supp_doc_type'       => "VARCHAR(100) DEFAULT NULL",
+            // document upload columns
+            'id_proof'            => "VARCHAR(500) DEFAULT NULL",
+            'address_proof'       => "VARCHAR(500) DEFAULT NULL",
+            'proof_of_loss'       => "VARCHAR(500) DEFAULT NULL",
+            'marriage_certificate'=> "VARCHAR(500) DEFAULT NULL",
+            'guardian_aadhaar'    => "VARCHAR(500) DEFAULT NULL",
+            'supporting_doc'      => "VARCHAR(500) DEFAULT NULL",
+            'birth_certificate'   => "VARCHAR(500) DEFAULT NULL",
+        ];
+
+        $chk = $this->db->prepare(
+            "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+             WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'applications' AND COLUMN_NAME = ?"
+        );
+
+        foreach ($cols as $col => $def) {
+            $chk->execute([$dbName, $col]);
+            if ((int)$chk->fetchColumn() === 0) {
+                try {
+                    $this->db->exec("ALTER TABLE applications ADD COLUMN `$col` $def");
+                } catch (PDOException $ex) {
+                    error_log("autoMigrate: failed to add column '$col' — " . $ex->getMessage());
+                }
+            }
+        }
+    }
+
+    /**
+     * Save a document to the application_documents table.
+     */
+    public function saveDocument(int $appId, string $category, string $type, string $filePath): bool {
+        $stmt = $this->db->prepare(
+            "INSERT INTO application_documents (application_id, document_category, document_type, file_path) 
+             VALUES (:app_id, :cat, :type, :path)"
+        );
+        return $stmt->execute([
+            ':app_id' => $appId,
+            ':cat'    => $category,
+            ':type'   => $type,
+            ':path'   => $filePath
+        ]);
+    }
+
+    /**
+     * Get all documents for an application.
+     */
+    public function getDocuments(int $appId): array {
+        $stmt = $this->db->prepare("SELECT * FROM application_documents WHERE application_id = :app_id ORDER BY id ASC");
+        $stmt->execute([':app_id' => $appId]);
+        return $stmt->fetchAll();
     }
 
     /**
@@ -140,17 +235,36 @@ class Application {
 
     /**
      * Operator-safe status update with transition enforcement and rejection reason.
-     * Allowed transitions: Submitted→Under Review, Under Review→Approved/Rejected.
+     *
+     * db_track (Other PAN Services — no API):
+     *   Submitted → Under Review → Approved → Completed
+     *   Under Review → Rejected (with reason)
+     *
+     * api_track (New PAN via portal):
+     *   Submitted → Under Review → Approved / Rejected
      */
     public function updateStatusByOperator(int $id, string $newStatus, string $rejectionReason = ''): bool {
         $app = $this->findById($id);
         if (!$app) return false;
 
-        $allowed = [
-            'Submitted'   => ['Under Review'],
-            'Under Review'=> ['Approved', 'Rejected'],
-        ];
+        $track   = $app['service_track'] ?? 'db_track';
         $current = $app['status'];
+
+        // Transition rules differ by track
+        if ($track === 'db_track') {
+            $allowed = [
+                'Submitted'    => ['Under Review'],
+                'Under Review' => ['Approved', 'Rejected'],
+                'Approved'     => ['Completed'],
+            ];
+        } else {
+            // api_track
+            $allowed = [
+                'Submitted'    => ['Under Review'],
+                'Under Review' => ['Approved', 'Rejected'],
+            ];
+        }
+
         if (!isset($allowed[$current]) || !in_array($newStatus, $allowed[$current], true)) {
             return false; // Transition not allowed
         }

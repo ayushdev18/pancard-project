@@ -212,6 +212,9 @@ function saveStep(): void {
             break;
 
         case 7:
+            $form['id_proof_type']      = strip_tags(trim($_POST['id_proof_type'] ?? ''));
+            $form['address_proof_type'] = strip_tags(trim($_POST['address_proof_type'] ?? ''));
+            $form['dob_proof_type']     = strip_tags(trim($_POST['dob_proof_type'] ?? ''));
             handleDocumentUploads($form);
             break;
     }
@@ -342,8 +345,8 @@ function finalSubmit(): void {
         }
     }
 
-    // Determine service track
-    $apiTrackServices = ['Apply New PAN Card', 'PAN Card Correction'];
+    // Determine service track (all services now manual/db_track per user request)
+    $apiTrackServices = [];
     $serviceType      = $form['service_type'] ?? '';
     $isApiTrack       = in_array($serviceType, $apiTrackServices, true);
     $form['service_track'] = $isApiTrack ? 'api_track' : 'db_track';
@@ -362,6 +365,42 @@ function finalSubmit(): void {
     try {
         $model    = new Application();
         $insertId = $model->create($form);
+
+        // ── Document Storage & Database Insertion ─────────────
+        $docMap = [
+            'photo'                => ['cat' => 'Photo', 'type' => 'Photo'],
+            'signature_file'       => ['cat' => 'Signature', 'type' => 'Signature'],
+            'aadhaar_file'         => ['cat' => 'Identity Proof', 'type' => 'Aadhaar Card'],
+            'pan_copy_file'        => ['cat' => 'Existing PAN Copy', 'type' => 'Old PAN Card'],
+            'supporting_doc'       => ['cat' => 'Supporting Document', 'type' => 'Correction Proof'],
+            'birth_certificate'    => ['cat' => 'DOB Proof', 'type' => $form['dob_proof_type'] ?? 'DOB Proof'],
+            'guardian_aadhaar'     => ['cat' => 'Guardian Aadhaar', 'type' => 'Aadhaar Card'],
+            'id_proof'             => ['cat' => 'Identity Proof', 'type' => $form['id_proof_type'] ?? 'ID Proof'],
+            'address_proof'        => ['cat' => 'Address Proof', 'type' => $form['address_proof_type'] ?? 'Address Proof'],
+            'proof_of_loss'        => ['cat' => 'Proof of Loss', 'type' => 'FIR / Affidavit'],
+            'marriage_certificate' => ['cat' => 'Marriage Certificate', 'type' => 'Marriage Certificate'],
+        ];
+
+        $appUploadDir = __DIR__ . "/../storage/documents/{$insertId}/";
+        $tempUploadDir = __DIR__ . '/../storage/uploads/';
+        
+        if (!is_dir($appUploadDir)) {
+            mkdir($appUploadDir, 0755, true);
+        }
+
+        foreach ($docMap as $field => $meta) {
+            if (!empty($form[$field]) && file_exists($tempUploadDir . $form[$field])) {
+                $filename = $form[$field];
+                $newPath = $appUploadDir . $filename;
+                
+                // Move file from temp to app directory
+                if (rename($tempUploadDir . $filename, $newPath)) {
+                    // Save to application_documents table
+                    $dbPath = "storage/documents/{$insertId}/" . $filename;
+                    $model->saveDocument($insertId, $meta['cat'], $meta['type'], $dbPath);
+                }
+            }
+        }
 
         // ── PDF Generation (non-fatal) ─────────────────────────
         $pdfFilename = '';
@@ -411,18 +450,17 @@ function finalSubmit(): void {
             }
         }
 
-        // ── DB TRACK: Standard submission ─────────────────────
+        // ── PDF URL (always point to view_pan_form.php) ─────────────
+        $pdfUrl = 'view_pan_form.php?id=' . $insertId;
+
+        // Clear sessions
         unset($_SESSION['pan_form']);
 
-        $pdfUrl = !empty($pdfFilename)
-            ? 'download_pdf.php?file=' . urlencode($pdfFilename) . '&action=view'
-            : '';
-
         jsonOk([
-            'track'   => 'db_track',
-            'ack_no'  => $ackNo,
-            'pdf_url' => $pdfUrl,
-            'message' => 'Application submitted successfully! Admin/Operator will review your application.',
+            'track'    => 'db_track',
+            'ack_no'   => $ackNo,
+            'pdf_url'  => $pdfUrl,
+            'message'  => 'Application submitted successfully! Admin/Operator will review your application.',
         ]);
 
     } catch (Exception $e) {

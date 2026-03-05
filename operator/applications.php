@@ -25,7 +25,7 @@ $serviceTypes = [
     'Duplicate PAN Card', 'Lost / Damaged PAN',
     'Minor to Major PAN', 'PAN After Marriage', 'PAN 2.0 with QR Code'
 ];
-$statuses = ['Submitted', 'Under Review', 'Approved', 'Rejected'];
+$statuses = ['Submitted', 'Under Review', 'Approved', 'Rejected', 'Completed'];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -154,10 +154,8 @@ $statuses = ['Submitted', 'Under Review', 'Approved', 'Rejected'];
                                 <th>ACK No.</th>
                                 <th>Applicant Name</th>
                                 <th>Service Type</th>
-                                <th>Payment</th>
                                 <th>Status</th>
-                                <th>API Status</th>
-                                <th>PAN Form PDF</th>
+                                <th>Application PDF</th>
                                 <th>Applied On</th>
                                 <th>Actions</th>
                             </tr>
@@ -172,35 +170,40 @@ $statuses = ['Submitted', 'Under Review', 'Approved', 'Rejected'];
                                     'Under Review' => 'bg-primary',
                                     default        => 'bg-warning text-dark',
                                 };
-                                $apiClass = $app['api_status'] === 'Submitted' ? 'bg-success' : 'bg-secondary';
-                                $pmtClass = $app['payment_status'] === 'Success' ? 'bg-success' : 'bg-warning text-dark';
+                                $appId  = $app['id'];
+                                $pdfFile = $app['pdf_path'] ?? '';
+                                // Support both old and new filename formats
+                                $pdfUrl  = !empty($pdfFile)
+                                    ? '../public/download_pdf.php?file=' . urlencode($pdfFile) . '&action=view'
+                                    : null;
+                                $pdfDl   = !empty($pdfFile)
+                                    ? '../public/download_pdf.php?file=' . urlencode($pdfFile)
+                                    : null;
                             ?>
                             <tr>
                                 <td><span class="fw-semibold text-primary"><?= htmlspecialchars($app['ack_no']) ?></span></td>
                                 <td><?= htmlspecialchars($app['full_name']) ?></td>
                                 <td><small><?= htmlspecialchars($app['service_type']) ?></small></td>
-                                <td><span class="badge badge-status <?= $pmtClass ?>"><?= htmlspecialchars($app['payment_status'] ?? 'Pending') ?></span></td>
                                 <td><span class="badge badge-status <?= $stClass ?>"><?= htmlspecialchars($app['status']) ?></span></td>
-                                <td><span class="badge badge-status <?= $apiClass ?>"><?= htmlspecialchars($app['api_status'] ?? 'Not Submitted') ?></span></td>
                                 <td>
-                                    <?php if (!empty($app['pdf_path'])): ?>
-                                    <div class="d-flex gap-1">
-                                        <a href="../public/download_pdf.php?file=<?= urlencode($app['pdf_path']) ?>&action=view"
-                                           target="_blank" class="btn btn-action btn-outline-danger" title="View PDF">
-                                            <i class="fa-solid fa-file-pdf"></i>
+                                    <div class="d-flex gap-1 flex-wrap">
+                                        <a href="../public/view_pan_form.php?id=<?= $appId ?>" target="_blank"
+                                           class="btn btn-action btn-outline-danger" title="View PDF">
+                                            <i class="fa-solid fa-file-pdf"></i> View
                                         </a>
-                                        <a href="../public/download_pdf.php?file=<?= urlencode($app['pdf_path']) ?>"
-                                           class="btn btn-action btn-outline-success" title="Download">
-                                            <i class="fa-solid fa-download"></i>
+                                        <a href="../public/view_pan_form.php?id=<?= $appId ?>&print=1" target="_blank"
+                                           class="btn btn-action btn-outline-success" title="Print/Save PDF">
+                                            <i class="fa-solid fa-print"></i> Print
                                         </a>
                                     </div>
-                                    <?php else: ?><span class="text-muted small">&mdash;</span><?php endif; ?>
                                 </td>
                                 <td><small class="text-muted"><?= date('d M Y', strtotime($app['created_at'])) ?></small></td>
                                 <td>
-                                    <a href="view_application.php?id=<?= $app['id'] ?>" class="btn btn-action btn-outline-primary" title="View & Manage">
-                                        <i class="fa-solid fa-eye"></i> View
-                                    </a>
+                                    <div class="d-flex gap-1 flex-wrap">
+                                        <a href="view_application.php?id=<?= $appId ?>" class="btn btn-action btn-outline-primary" title="View & Manage">
+                                            <i class="fa-solid fa-eye"></i> View
+                                        </a>
+                                    </div>
                                 </td>
                             </tr>
                             <?php endforeach; ?>

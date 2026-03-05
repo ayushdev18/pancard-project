@@ -1,189 +1,184 @@
 <?php
 /**
  * app/services/PdfService.php
- *
- * Generates official NSDL-style PAN application PDFs.
- * PURE PHP — no Composer, no external libraries required.
- * Produces actual binary .pdf files.
+ * Generates an official NSDL Form 49A style PDF
+ * matching "Request for New PAN Card or Correction in PAN Data"
+ * Pure PHP — no external libraries.
  */
 
-// ═══════════════════════════════════════════════════════════════════
-//  INTERNAL PDF WRITER (self-contained, A4 portrait)
-// ═══════════════════════════════════════════════════════════════════
+// ================================================================
+//  RAW PDF WRITER
+// ================================================================
 class PanPdf
 {
-    const W = 595.28; // A4 width  (points)
-    const H = 841.89; // A4 height (points)
+    const PW = 595.28;
+    const PH = 841.89;
 
     private array $pages  = [];
     private int   $curPg  = -1;
+    private array $images = [];   // embedded JPEG images
 
-    public function addPage(): void
-    {
-        $this->pages[] = '';
-        $this->curPg++;
-    }
+    public function addPage(): void { $this->pages[] = ''; $this->curPg++; }
+    private function emit(string $s): void { $this->pages[$this->curPg] .= $s . "\n"; }
+    private function py(float $y): float   { return self::PH - $y; }
 
-    private function emit(string $s): void
-    {
-        $this->pages[$this->curPg] .= $s . "\n";
-    }
+    // ── Drawing primitives ────────────────────────────────────────
+    public function setLW(float $w): void { $this->emit(sprintf('%.3f w', $w)); }
 
-    /** Convert y measured from top-left to PDF bottom-left */
-    private function py(float $y): float { return self::H - $y; }
-
-    // ── Shapes ────────────────────────────────────────────────────
-
-    public function setLineWidth(float $w): void
-    {
-        $this->emit(sprintf('%.3f w', $w));
-    }
-
-    /**
-     * Draw a rectangle.
-     * $op: 'S'=stroke, 'f'=fill, 'B'=both
-     */
     public function rect(float $x, float $y, float $w, float $h,
-                          string $op = 'S', array $rgb = [0,0,0],
-                          array $fillRgb = [1,1,1]): void
+                          string $op = 'S',
+                          array $rgb = [0,0,0],
+                          array $fill = [1,1,1]): void
     {
         $py = $this->py($y) - $h;
-        if (str_contains($op,'f') || $op === 'B') {
-            $this->emit(sprintf('%.3f %.3f %.3f rg', ...$fillRgb));
-        }
+        if (str_contains($op, 'f') || $op === 'B')
+            $this->emit(sprintf('%.3f %.3f %.3f rg', ...$fill));
         $this->emit(sprintf('%.3f %.3f %.3f RG', ...$rgb));
         $this->emit(sprintf('%.2f %.2f %.2f %.2f re %s', $x, $py, $w, $h, $op));
         $this->emit('0 0 0 RG 0 0 0 rg');
     }
 
     public function line(float $x1, float $y1, float $x2, float $y2,
-                          float $lw = 0.5): void
+                          float $lw = 0.4): void
     {
         $this->emit(sprintf('%.3f w %.2f %.2f m %.2f %.2f l S',
             $lw, $x1, $this->py($y1), $x2, $this->py($y2)));
     }
 
-    // ── Text ──────────────────────────────────────────────────────
-
-    /**
-     * Fonts: 1=Helvetica 2=Helvetica-Bold 3=Courier 4=Courier-Bold
-     */
     public function text(float $x, float $y, string $txt,
-                          int $font = 1, float $size = 9,
+                          int $font = 1, float $size = 8,
                           array $rgb = [0,0,0]): void
     {
         if (trim($txt) === '') return;
-        $t = $this->escStr($txt);
+        $t = $this->esc($txt);
         $this->emit(sprintf(
             'BT /F%d %.1f Tf %.3f %.3f %.3f rg %.2f %.2f Td (%s) Tj ET',
-            $font, $size, $rgb[0], $rgb[1], $rgb[2], $x, $this->py($y), $t
-        ));
+            $font, $size, $rgb[0], $rgb[1], $rgb[2],
+            $x, $this->py($y), $t));
     }
 
-    public function textCenter(float $x, float $y, float $w, string $txt,
-                                int $font = 1, float $size = 9,
-                                array $rgb = [0,0,0]): void
+    public function textC(float $x, float $y, float $w, string $txt,
+                           int $font = 1, float $size = 8,
+                           array $rgb = [0,0,0]): void
     {
         $est = strlen($txt) * $size * 0.52;
         $this->text($x + max(0, ($w - $est) / 2), $y, $txt, $font, $size, $rgb);
     }
 
-    // ── Form helpers ──────────────────────────────────────────────
-
-    /** Character box row: | V | I | K | A | S | H | */
-    public function charBoxRow(float $x, float $y, string $val,
-                                int $maxC, float $bw = 13, float $bh = 13): void
+    // ── Character box row ─────────────────────────────────────────
+    public function charRow(float $x, float $y, string $val,
+                             int $n, float $bw = 12.5, float $bh = 11): void
     {
         $chars = str_split(strtoupper($this->latin($val)));
-        for ($i = 0; $i < $maxC; $i++) {
+        for ($i = 0; $i < $n; $i++) {
             $bx = $x + $i * $bw;
-            // Gap every 5 chars
-            if ($i > 0 && $i % 5 === 0) $bx += 3;
             $this->rect($bx, $y, $bw, $bh, 'S');
             if (isset($chars[$i]) && $chars[$i] !== ' ') {
-                $tx = $bx + ($bw / 2) - 3.5;
-                $ty = $y + $bh - 3;
-                $this->text($tx, $ty, $chars[$i], 4, 8);
+                $this->text($bx + ($bw / 2) - 2.8, $y + $bh - 2.5,
+                            $chars[$i], 4, 7);
             }
         }
     }
 
-    /** Date boxes: [D][D] / [M][M] / [Y][Y][Y][Y] */
-    public function dateBox(float $x, float $y, string $date): void
+    // ── 10-box PAN row ────────────────────────────────────────────
+    public function panRow(float $x, float $y, string $pan,
+                            float $bw = 19, float $bh = 16): void
     {
-        $ts = strtotime($date ?? '');
-        [$d, $m, $yy] = $ts ? [date('d',$ts), date('m',$ts), date('Y',$ts)] : ['','',''];
-        $this->charBoxRow($x,       $y, $d, 2, 14, 14);
-        $this->text($x + 31, $y + 10, '/', 1, 8, [0.5,0.5,0.5]);
-        $this->charBoxRow($x + 37,  $y, $m, 2, 14, 14);
-        $this->text($x + 67, $y + 10, '/', 1, 8, [0.5,0.5,0.5]);
-        $this->charBoxRow($x + 73,  $y, $yy, 4, 14, 14);
-    }
-
-    /** Aadhaar 12-box row */
-    public function aadhaarBox(float $x, float $y, string $aadh): void
-    {
-        $clean = preg_replace('/\D/', '', $aadh ?? '');
-        $this->charBoxRow($x, $y, $clean, 12, 15, 14);
-    }
-
-    /** Filled section header bar (navy) with white title */
-    public function sectionBar(float $y, string $lbl,
-                                float $x = 40, float $w = 515, float $h = 13): void
-    {
-        $this->rect($x, $y, $w, $h, 'B', [0.1,0.22,0.46], [0.1,0.22,0.46]);
-        $this->text($x + 4, $y + 9.5, $lbl, 2, 7.5, [1,1,1]);
-    }
-
-    /** Checkbox: tiny bordered square + optional X + label */
-    public function chkbox(float $x, float $y, bool $checked,
-                            string $lbl, float $sz = 8): void
-    {
-        $this->rect($x, $y, 7, 7, 'S');
-        if ($checked) $this->text($x + 1, $y + 6, 'X', 2, 6.5);
-        $this->text($x + 10, $y + 6, $lbl, 1, $sz);
-    }
-
-    /** Label-colon + underlined value */
-    public function labelVal(float $x, float $y, string $lbl, string $val,
-                              float $lw = 110, float $vw = 180): void
-    {
-        $this->text($x, $y, $lbl . ':', 1, 7.5, [0.35,0.35,0.35]);
-        $v = $this->latin($val ?? '');
-        $this->text($x + $lw, $y, $v, 2, 8);
-        $this->line($x + $lw, $y + 1, $x + $lw + $vw, $y + 1, 0.3);
-    }
-
-    /** Box placeholder (photo / signature) */
-    public function placeholderBox(float $x, float $y, float $w, float $h,
-                                    string $lbl): void
-    {
-        $this->rect($x, $y, $w, $h, 'B', [0,0,0], [0.97,0.97,1]);
-        $this->textCenter($x, $y + $h/2 + 4, $w, $lbl, 1, 6.5, [0.6,0.6,0.6]);
-        // corner ticks
-        foreach ([[$x,$y],[$x+$w,$y],[$x,$y+$h],[$x+$w,$y+$h]] as [$cx,$cy]) {
-            $sx = $cx === $x ? 5 : -5;
-            $sy = $cy === $y ? 5 : -5;
-            $this->line($cx, $cy, $cx+$sx, $cy, 0.4);
-            $this->line($cx, $cy, $cx, $cy+$sy, 0.4);
+        $chars = str_split(strtoupper($this->latin($pan)));
+        for ($i = 0; $i < 10; $i++) {
+            $bx = $x + $i * $bw;
+            $this->rect($bx, $y, $bw, $bh, 'S');
+            if (isset($chars[$i]) && $chars[$i] !== ' ') {
+                $this->text($bx + ($bw / 2) - 3, $y + $bh - 3,
+                            $chars[$i], 4, 9);
+            }
         }
     }
 
-    // ── String helpers ────────────────────────────────────────────
+    // ── Date boxes (DD / MM / YYYY) ───────────────────────────────
+    public function dateRow(float $x, float $y, string $date,
+                             float $bw = 13, float $bh = 11): void
+    {
+        $ts = strtotime($date ?? '');
+        [$d, $m, $yr] = $ts
+            ? [date('d', $ts), date('m', $ts), date('Y', $ts)]
+            : ['', '', ''];
 
+        // D D
+        $this->charRow($x, $y, $d, 2, $bw, $bh);
+        // M M
+        $this->charRow($x + 2 * $bw + 4, $y, $m, 2, $bw, $bh);
+        // Y Y Y Y
+        $this->charRow($x + 4 * $bw + 8, $y, $yr, 4, $bw, $bh);
+
+        // Labels below
+        $this->text($x + 2,           $y + $bh + 4, 'D',  1, 5, [0.5,0.5,0.5]);
+        $this->text($x + $bw + 3,     $y + $bh + 4, 'D',  1, 5, [0.5,0.5,0.5]);
+        $this->text($x + 2 * $bw + 6, $y + $bh + 4, 'M',  1, 5, [0.5,0.5,0.5]);
+        $this->text($x + 3 * $bw + 7, $y + $bh + 4, 'M',  1, 5, [0.5,0.5,0.5]);
+        $this->text($x + 4 * $bw + 10, $y + $bh + 4, 'Y', 1, 5, [0.5,0.5,0.5]);
+        $this->text($x + 5 * $bw + 11, $y + $bh + 4, 'Y', 1, 5, [0.5,0.5,0.5]);
+        $this->text($x + 6 * $bw + 12, $y + $bh + 4, 'Y', 1, 5, [0.5,0.5,0.5]);
+        $this->text($x + 7 * $bw + 13, $y + $bh + 4, 'Y', 1, 5, [0.5,0.5,0.5]);
+    }
+
+    // ── Aadhaar — 12 boxes ────────────────────────────────────────
+    public function aadhaarRow(float $x, float $y, string $aadh,
+                                float $bw = 14, float $bh = 11): void
+    {
+        $clean = str_pad(preg_replace('/\D/', '', $aadh ?? ''), 12);
+        $this->charRow($x, $y, $clean, 12, $bw, $bh);
+    }
+
+    // ── Checkbox ──────────────────────────────────────────────────
+    public function chk(float $x, float $y, bool $on, string $lbl,
+                         float $sz = 7.5): void
+    {
+        $this->rect($x, $y, 7, 7, 'S');
+        if ($on) {
+            // Tick mark
+            $this->text($x + 1, $y + 5.5, 'X', 2, 6.5);
+        }
+        $this->text($x + 10, $y + 6, $lbl, 1, $sz);
+    }
+
+    // ── Section header bar ────────────────────────────────────────
+    public function secBar(float $x, float $y, float $w, string $lbl,
+                            float $h = 10): void
+    {
+        $this->rect($x, $y, $w, $h, 'B', [0,0,0], [0.82,0.82,0.82]);
+        $this->text($x + 3, $y + 7.5, $lbl, 2, 6.5);
+    }
+
+    // ── Thin label row (gray) ─────────────────────────────────────
+    public function labelRow(float $x, float $y, float $w, string $lbl,
+                              float $h = 9): void
+    {
+        $this->rect($x, $y, $w, $h, 'B', [0.7,0.7,0.7], [0.93,0.93,0.93]);
+        $this->text($x + 3, $y + 6.5, $lbl, 1, 6);
+    }
+
+    // ── Placeholder box ───────────────────────────────────────────
+    public function photoBox(float $x, float $y, float $w, float $h,
+                              string $lbl1 = '', string $lbl2 = ''): void
+    {
+        $this->rect($x, $y, $w, $h, 'S');
+        if ($lbl1) $this->textC($x, $y + $h / 2 - 4, $w, $lbl1, 1, 5.5, [0.4,0.4,0.4]);
+        if ($lbl2) $this->textC($x, $y + $h / 2 + 4, $w, $lbl2, 1, 5.5, [0.4,0.4,0.4]);
+    }
+
+    // ── String helpers ────────────────────────────────────────────
     public function latin(string $s): string
     {
         $s = iconv('UTF-8', 'ISO-8859-1//TRANSLIT//IGNORE', $s) ?: $s;
         return preg_replace('/[^\x20-\x7E]/', '', $s) ?? '';
     }
 
-    private function escStr(string $s): string
+    private function esc(string $s): string
     {
         $s = $this->latin($s);
-        return str_replace(['\\','(',')'], ['\\\\','\\(','\\)'], $s);
+        return str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $s);
     }
-
-    // ── PDF binary output ─────────────────────────────────────────
 
     public function save(string $path): void
     {
@@ -192,19 +187,15 @@ class PanPdf
 
     private function buildPdf(): string
     {
-        $buf = "%PDF-1.4\n%\xe2\xe3\xcf\xd3\n";
-        $np  = count($this->pages);
-
-        // Object plan: 1=Catalog 2=Pages 3-6=Fonts 7+(i*2)=Page 7+(i*2+1)=Content
-        $pageBase = 7;
-        $pageRefs = [];
-        for ($i = 0; $i < $np; $i++) {
-            $pageRefs[] = ($pageBase + $i * 2) . ' 0 R';
-        }
+        $buf    = "%PDF-1.4\n%\xe2\xe3\xcf\xd3\n";
+        $np     = count($this->pages);
+        $pgBase = 7;
+        $pgRefs = [];
+        for ($i = 0; $i < $np; $i++) $pgRefs[] = ($pgBase + $i * 2) . ' 0 R';
 
         $objs = [
             1 => "<< /Type /Catalog /Pages 2 0 R >>",
-            2 => "<< /Type /Pages /Kids [" . implode(' ', $pageRefs) . "] /Count $np >>",
+            2 => "<< /Type /Pages /Kids [" . implode(' ', $pgRefs) . "] /Count $np >>",
             3 => "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica      /Encoding /WinAnsiEncoding >>",
             4 => "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
             5 => "<< /Type /Font /Subtype /Type1 /BaseFont /Courier        /Encoding /WinAnsiEncoding >>",
@@ -213,13 +204,13 @@ class PanPdf
 
         $streamObjs = [];
         for ($i = 0; $i < $np; $i++) {
-            $pgObj  = $pageBase + $i * 2;
-            $cnObj  = $pgObj + 1;
+            $pgObj = $pgBase + $i * 2;
+            $cnObj = $pgObj + 1;
             $objs[$pgObj] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842]"
                           . " /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >>"
                           . " /Contents $cnObj 0 R >>";
-            $objs[$cnObj] = $this->pages[$i];
-            $streamObjs[] = $cnObj;
+            $objs[$cnObj]  = $this->pages[$i];
+            $streamObjs[]  = $cnObj;
         }
 
         ksort($objs);
@@ -243,16 +234,16 @@ class PanPdf
                 ? str_pad($offsets[$i], 10, '0', STR_PAD_LEFT) . " 00000 n \n"
                 : "0000000000 65535 f \n";
         }
-        $buf .= "trailer\n<< /Size " . ($max+1) . " /Root 1 0 R >>\n";
+        $buf .= "trailer\n<< /Size " . ($max + 1) . " /Root 1 0 R >>\n";
         $buf .= "startxref\n$xref\n%%EOF";
         return $buf;
     }
 }
 
 
-// ═══════════════════════════════════════════════════════════════════
-//  PDF SERVICE — Generates Form 49A / Correction / Reprint PDFs
-// ═══════════════════════════════════════════════════════════════════
+// ================================================================
+//  PDF SERVICE — Form 49A style
+// ================================================================
 class PdfService
 {
     private string $dir;
@@ -266,481 +257,433 @@ class PdfService
     public function generate(array $d): string
     {
         $ack      = preg_replace('/[^A-Za-z0-9_\-]/', '', $d['ack_no'] ?? 'FORM');
-        $filename = $ack . '.pdf';
+        $filename = 'PAN_APP_' . $ack . '.pdf';
         $filepath = $this->dir . $filename;
 
-        $svc = $d['service_type'] ?? '';
-        $pdf = match (true) {
-            str_contains($svc, 'Correction')  => $this->buildCorrection($d),
-            str_contains($svc, 'Duplicate')   => $this->buildReprint($d),
-            str_contains($svc, 'Lost')        => $this->buildReprint($d),
-            str_contains($svc, 'Marriage')    => $this->buildCorrection($d, 'After Marriage'),
-            str_contains($svc, 'Minor')       => $this->buildCorrection($d, 'Minor to Major'),
-            str_contains($svc, '2.0')         => $this->buildReprint($d, 'PAN 2.0 Upgrade'),
-            default                            => $this->build49A($d),
-        };
-
+        $pdf = $this->buildForm49A($d);
         $pdf->save($filepath);
         return $filename;
     }
 
-    /** Shorthand string sanitizer */
     private function s(mixed $v): string { return (string)($v ?? ''); }
 
-    // ── PAGE BUILDERS ─────────────────────────────────────────────
-
-    // ─── Form 49A — New PAN ───────────────────────────────────────
-    private function build49A(array $d): PanPdf
+    // ── Split full_name into Last / First / Middle ─────────────
+    private function splitName(string $full): array
     {
-        $pdf = new PanPdf();
-
-        /* ====== PAGE 1 ====== */
-        $pdf->addPage();
-        $pdf->setLineWidth(0.5);
-
-        /* Header */
-        $this->drawHeader($pdf, $d, 'Form 49A', 'Application for Allotment of Permanent Account Number');
-
-        /* AO Code box */
-        $y = 88;
-        $pdf->sectionBar($y, 'ASSESSING OFFICER (AO) CODE — Leave blank if not known');
-        $y += 16;
-        foreach (['Area Code','AO Type','Range Code','AO No.'] as $idx => $lbl) {
-            $bx = 40 + $idx * 130;
-            $pdf->rect($bx, $y, 125, 22, 'S');
-            $pdf->text($bx + 3, $y + 8, $lbl, 1, 6, [0.4,0.4,0.4]);
-        }
-
-        /* Photo & Signature box */
-        $y = 88;
-        $pdf->placeholderBox(465, $y, 70, 55, "Photograph\n(Applicant)");
-        $pdf->placeholderBox(465, $y + 60, 70, 45, "Signature /\nThumb Imp.");
-
-        /* ─── Section 1: Full Name ─── */
-        $y = 145;
-        $pdf->sectionBar($y, '1. Full Name (as it appears on supporting documents)');
-        $y += 15;
-        $pdf->text(40, $y, 'Last Name / Surname', 1, 7.5, [0.35,0.35,0.35]);
-        $pdf->charBoxRow(40, $y + 3, $d['full_name'] ?? '', 25, 14, 14);
-        $y += 22;
-        $pdf->text(40, $y, 'First Name', 1, 7.5, [0.35,0.35,0.35]);
-        $pdf->charBoxRow(40, $y + 3, '', 20, 14, 14);
-        $y += 22;
-        $pdf->text(40, $y, 'Middle Name', 1, 7.5, [0.35,0.35,0.35]);
-        $pdf->charBoxRow(40, $y + 3, '', 20, 14, 14);
-
-        /* ─── Section 2: Abbreviated name ─── */
-        $y += 22;
-        $pdf->sectionBar($y, '2. Abbreviated Name (as you would like it to appear on the PAN card)');
-        $y += 15;
-        $pdf->charBoxRow(40, $y, $d['full_name'] ?? '', 30, 14, 14);
-
-        /* ─── Section 3: Other name ─── */
-        $y += 22;
-        $pdf->sectionBar($y, '3. Have you ever been known by any other name?');
-        $y += 14;
-        $pdf->chkbox(42,  $y, false, 'Yes', 8);
-        $pdf->chkbox(80,  $y, true,  'No',  8);
-
-        /* ─── Section 4: Gender ─── */
-        $y += 18;
-        $pdf->sectionBar($y, '4. Gender');
-        $y += 14;
-        $isMale   = strtolower($d['gender'] ?? '') === 'male';
-        $isFemale = strtolower($d['gender'] ?? '') === 'female';
-        $pdf->chkbox(42,  $y, $isMale,   'Male',   9);
-        $pdf->chkbox(90,  $y, $isFemale, 'Female', 9);
-        $pdf->chkbox(148, $y, (!$isMale && !$isFemale), 'Transgender', 9);
-
-        /* ─── Section 5: Date of Birth ─── */
-        $y += 20;
-        $pdf->sectionBar($y, '5. Date of Birth / Incorporation / Agreement / Partnership / Trust Deed');
-        $y += 14;
-        $pdf->text(42, $y, 'Day / Month / Year', 1, 7.5, [0.4,0.4,0.4]);
-        $pdf->dateBox(42, $y + 3, $d['dob'] ?? '');
-
-        /* ─── Section 6: Father's Name ─── */
-        $y += 25;
-        $pdf->sectionBar($y, '6. Details of Parents (applicable for individual applicants only)');
-        $y += 14;
-        $pdf->text(40, $y, "Father's Last Name:", 1, 7.5, [0.35,0.35,0.35]);
-        $pdf->charBoxRow(140, $y - 1, $d['father_name'] ?? '', 22, 14, 14);
-        $y += 20;
-        $pdf->text(40, $y, "Mother's Last Name:", 1, 7.5, [0.35,0.35,0.35]);
-        $pdf->charBoxRow(140, $y - 1, $d['mother_name'] ?? '', 22, 14, 14);
-
-        /* ─── Section 7: Address ─── */
-        $y += 24;
-        $pdf->sectionBar($y, '7. Address — Residence Address');
-        $y += 14;
-        $pdf->labelVal(40, $y, 'Flat/Door/Block No.', '',       80, 100);
-        $pdf->labelVal(250,$y, 'Premise/Building Name', '',      80, 120);
-        $y += 16;
-        $pdf->labelVal(40, $y, 'Road/Street/Lane',  $d['address_line1'] ?? '', 80, 160);
-        $y += 16;
-        $pdf->labelVal(40, $y, 'Area/Locality',     $d['address_line2'] ?? '', 80, 160);
-        $y += 16;
-        $pdf->labelVal(40, $y, 'Town/City/District', $d['city']  ?? '', 80, 110);
-        $pdf->labelVal(270,$y, 'State/UT',           $d['state'] ?? '', 50, 100);
-        $y += 16;
-        $pdf->text(40, $y, 'PIN Code:', 1, 7.5, [0.35,0.35,0.35]);
-        $pdf->charBoxRow(110, $y - 1, $d['pincode'] ?? '', 6, 14, 14);
-        $pdf->labelVal(270, $y, 'Country', $d['country'] ?? 'India', 50, 100);
-
-        /* ─── Section 8: Office Address ─── */
-        $y += 22;
-        $pdf->sectionBar($y, '8. Address — Office Address');
-        $y += 14;
-        $pdf->labelVal(40, $y, 'Name of Office/Employer', '', 110, 180);
-        $y += 16;
-        $pdf->labelVal(40, $y, 'Flat/Door/Block No.',      '', 110, 100);
-        $pdf->labelVal(280,$y, 'Building Name',             '', 80,  120);
-        $y += 16;
-        $pdf->labelVal(40, $y, 'Road/Street',               '', 110, 180);
-
-        /* ─── Communication address choice ─── */
-        $y += 20;
-        $pdf->text(40, $y, '8(a). Address for Communication (check one):', 1, 8);
-        $pdf->chkbox(42, $y+12, true,  'Residence Address (Section 7)', 8);
-        $pdf->chkbox(260,$y+12, false, 'Office Address  (Section 8)',   8);
-
-        /* ====== PAGE 2 ====== */
-        $pdf->addPage();
-        $pdf->setLineWidth(0.5);
-
-        /* Page 2 sub-header */
-        $pdf->rect(40, 35, 515, 14, 'B', [0.1,0.22,0.46], [0.1,0.22,0.46]);
-        $pdf->textCenter(40, 44, 515, 'Form 49A — Continued (Sections 9–16)', 2, 8, [1,1,1]);
-
-        /* ─── Section 9: Mobile & Email ─── */
-        $y = 55;
-        $pdf->sectionBar($y, '9. Telephone Number and Email ID');
-        $y += 14;
-        $pdf->text(42, $y, 'Country Code:', 1, 7.5, [0.35,0.35,0.35]);
-        $pdf->charBoxRow(115, $y-1, '+91', 4, 13, 13);
-        $pdf->text(175, $y, 'Mobile:', 1, 7.5, [0.35,0.35,0.35]);
-        $pdf->charBoxRow(210, $y-1, $d['mobile'] ?? '', 10, 13, 13);
-        $y += 18;
-        $pdf->text(42, $y, 'Email Address:', 1, 7.5, [0.35,0.35,0.35]);
-        $pdf->charBoxRow(115, $y-1, $d['email'] ?? '', 35, 11, 13);
-
-        /* ─── Section 10: Status ─── */
-        $y += 20;
-        $pdf->sectionBar($y, '10. Status of Applicant');
-        $y += 14;
-        $statuses = ['Individual','Hindu Undivided Family','Company','Partnership Firm',
-                     'Trust','Body of Individuals','Artificial Juridical Person','Local Authority'];
-        foreach ($statuses as $si => $st) {
-            $bx = 42 + ($si % 4) * 128;
-            $by = $y + intdiv($si, 4) * 16;
-            $pdf->chkbox($bx, $by, ($st === 'Individual'), $st, 7.5);
-        }
-
-        /* ─── Section 11: Registration Number ─── */
-        $y += 45;
-        $pdf->sectionBar($y, '11. Registration Number (for non-individual applicants)');
-        $y += 14;
-        $pdf->charBoxRow(42, $y, '', 20, 13, 13);
-
-        /* ─── Section 12: Aadhaar ─── */
-        $y += 22;
-        $pdf->sectionBar($y, '12. Aadhaar Number (applicable for Resident Individuals)');
-        $y += 14;
-        $pdf->aadhaarBox(42, $y, $d['aadhaar'] ?? '');
-        $pdf->text(300, $y + 10, '(as per Aadhaar Letter/Card)', 1, 7, [0.45,0.45,0.45]);
-
-        /* ─── Section 13: Source of Income ─── */
-        $y += 22;
-        $pdf->sectionBar($y, '13. Source of Income');
-        $y += 14;
-        $sources = ['Salary','House Property','Business/Profession','Capital Gains',
-                    'Income from other sources','No Income'];
-        foreach ($sources as $si => $src) {
-            $bx = 42 + ($si % 3) * 170;
-            $by = $y + intdiv($si, 3) * 16;
-            $pdf->chkbox($bx, $by, ($src === 'Salary'), $src, 7.5);
-        }
-
-        /* ─── Section 14: Representative Assessee ─── */
-        $y += 40;
-        $pdf->sectionBar($y, '14. Details of Representative Assessee (if applicable)');
-        $y += 14;
-        $pdf->labelVal(42, $y, 'Name',         '', 80, 200);
-        $pdf->labelVal(340,$y, 'Address',      '', 60, 150);
-        $y += 18;
-        $pdf->text(42, $y, 'Aadhaar / PAN of Representative:', 1, 7.5, [0.35,0.35,0.35]);
-        $pdf->charBoxRow(200, $y-1, '', 10, 13, 13);
-
-        /* ─── Section 15: Documents Submitted ─── */
-        $y += 22;
-        $pdf->sectionBar($y, '15. Documents Submitted as Proof of Identity / Address / Date of Birth');
-        $y += 14;
-        $cols = ['Proof of Identity (POI)','Proof of Address (POA)','Proof of Date of Birth (POD)'];
-        $docs = ['Aadhaar Card','Passport','Voter ID','Driving Licence','Bank Statement'];
-        foreach ($cols as $ci => $col) {
-            $cx = 42 + $ci * 172;
-            $pdf->text($cx, $y, $col, 2, 7, [0.1,0.22,0.46]);
-            foreach ($docs as $di => $doc) {
-                $pdf->chkbox($cx, $y + 12 + $di * 13, false, $doc, 7);
-            }
-        }
-
-        /* ─── Section 16: Declaration ─── */
-        $y += 90;
-        $pdf->sectionBar($y, '16. Declaration');
-        $y += 14;
-        $decl = "I/We hereby declare that what is stated above is true to the best of my/our information and belief. I/We understand that any false or incorrect information given herein shall render me/us liable to punishment under the Income-tax Act, 1961 and the Prevention of Money-laundering Act, 2002.";
-        // Line-wrap into ~90 char segments
-        $lines = wordwrap($decl, 100, "\n", false);
-        $yy = $y;
-        foreach (explode("\n", $lines) as $ln) {
-            $pdf->text(42, $yy, $ln, 1, 7.5);
-            $yy += 12;
-        }
-
-        $y = $yy + 8;
-        $pdf->rect(42, $y, 180, 55, 'S');
-        $pdf->placeholderBox(42, $y, 180, 55, 'Signature / Thumb Impression');
-        $pdf->text(42,  $y + 62, 'Left Thumb Impression (after signature)', 1, 7, [0.5,0.5,0.5]);
-        $pdf->text(280, $y + 10, 'Date:', 1, 8);
-        $pdf->dateBox(315, $y + 8 - 3, $d['created_at'] ?? date('Y-m-d'));
-        $pdf->text(280, $y + 35, 'Place:', 1, 8);
-        $pdf->line(315, $y + 35, 555, $y + 35, 0.3);
-
-        /* ACK strip at bottom */
-        $y = $yy + 80;
-        $pdf->line(40, $y, 555, $y, 0.5);
-        $pdf->text(40, $y + 8,  'ACKNOWLEDGEMENT SLIP — to be retained by the applicant', 2, 8);
-        $pdf->text(40, $y + 20, 'ACK Number:', 1, 8);
-        $pdf->text(110,$y + 20, $d['ack_no'] ?? '', 2, 10, [0.1,0.22,0.46]);
-        $pdf->text(40, $y + 32, 'Service Type:', 1, 7.5);
-        $pdf->text(110,$y + 32, $d['service_type'] ?? '', 2, 8);
-        $pdf->text(40, $y + 44, 'Date:', 1, 7.5);
-        $pdf->text(110,$y + 44, date('d M Y', strtotime($d['created_at'] ?? 'now')), 2, 8);
-        $pdf->text(280,$y + 44, 'Payment: SUCCESS', 2, 8, [0,0.5,0]);
-
-        return $pdf;
+        $parts  = array_filter(explode(' ', trim($full)));
+        $last   = array_pop($parts) ?? '';
+        $first  = array_shift($parts) ?? '';
+        $middle = implode(' ', $parts);
+        return [$last, $first, $middle];
     }
 
-    // ─── Correction / Change Request Form ────────────────────────
-    private function buildCorrection(array $d, string $subType = 'Correction'): PanPdf
+    // ================================================================
+    //  MAIN BUILDER — Official NSDL Form 49A
+    // ================================================================
+    private function buildForm49A(array $d): PanPdf
     {
         $pdf = new PanPdf();
         $pdf->addPage();
-        $pdf->setLineWidth(0.5);
+        $pdf->setLW(0.5);
 
-        $this->drawHeader($pdf, $d,
-            'Request for New PAN Card and / or Changes or Corrections in PAN Data',
-            "Service Type: {$d['service_type']}");
+        $LM  = 28;   // left margin
+        $RM  = 567;  // right margin (page width - 28)
+        $FW  = $RM - $LM;  // form width = 539
 
-        /* Existing PAN */
-        $y = 100;
-        $pdf->sectionBar($y, '1. PAN (Existing) — to be quoted mandatorily');
+        // ── Outer border ──────────────────────────────────────────
+        $pdf->rect($LM, 20, $FW, 800, 'S');
+
+        // ================================================================
+        //  HEADER BLOCK
+        // ================================================================
+        $y = 20;
+
+        // Title bar
+        $pdf->rect($LM, $y, $FW, 14, 'B', [0,0,0], [1,1,1]);
+        $pdf->textC($LM, $y + 10.5, $FW,
+            'Request For New PAN Card Or/ And Changes Or Correction in PAN Data',
+            2, 7.5);
         $y += 14;
-        $pdf->panBoxRow(42, $y, $d['existing_pan'] ?? '');
 
-        /* Previous name (After Marriage) */
-        if ($subType === 'After Marriage') {
-            $y += 25;
-            $pdf->sectionBar($y, '2. Previous Name (before marriage)');
+        // Photo boxes and PAN row section
+        $pdf->line($LM, $y, $RM, $y, 0.5);
+
+        // Left photo/signature area — two boxes stacked
+        $photoW = 72;  $photoH = 90;
+        $sigH   = 26;
+        $pdf->rect($LM, $y, $photoW, $photoH + $sigH, 'S');  // outer frame
+
+        // Left photo box
+        $pdf->photoBox($LM + 2, $y + 2, $photoW - 4, $photoH - 4,
+            "Only 'Individuals' to affix", "recent photograph (3.5 cm x 2.5 cm)");
+
+        // Signature instructions under left photo
+        $pdf->text($LM + 2, $y + $photoH + 4,  'Signature / Left thumb', 1, 4.5, [0.3,0.3,0.3]);
+        $pdf->text($LM + 2, $y + $photoH + 10, 'impression across this', 1, 4.5, [0.3,0.3,0.3]);
+        $pdf->text($LM + 2, $y + $photoH + 16, 'photo',                   1, 4.5, [0.3,0.3,0.3]);
+
+        // Right photo box
+        $photoRX = $RM - $photoW;
+        $pdf->rect($photoRX, $y, $photoW, $photoH, 'S');
+        $pdf->photoBox($photoRX + 2, $y + 2, $photoW - 4, $photoH - 4,
+            "Only 'Individuals' to affix", "recent photograph (3.5 cm x 2.5 cm)");
+
+        // ── PAN Number ────────────────────────────────────────────
+        $panX = $LM + $photoW + 10;
+        $panW = $RM - $photoRX - $photoW - 20;   // width available in centre
+        $panAreaW = $RM - $panX - $photoW - 10;
+
+        $pdf->text($panX, $y + 14, 'Permanent Account Number (PAN)', 1, 7, [0.3,0.3,0.3]);
+        // 10 PAN boxes centred in area
+        $panBW     = 19;
+        $panTotal  = 10 * $panBW;
+        $panMid    = $panX + ($panAreaW - $panTotal) / 2;
+        $pdf->panRow($panMid, $y + 18, $this->s($d['existing_pan'] ?? ''));
+
+        // Instruction text
+        $pdf->text($panX, $y + 40, "Please read Instructions 'h' and 'i' for selecting boxes on left margin.", 1, 5.5, [0.4,0.4,0.4]);
+
+        // Right photo label below
+        $pdf->text($photoRX + 2, $y + $photoH + 4,  'Signature / Left thumb', 1, 4.5, [0.3,0.3,0.3]);
+        $pdf->text($photoRX + 2, $y + $photoH + 10, 'impression', 1, 4.5, [0.3,0.3,0.3]);
+
+        $y += $photoH + $sigH + 2;
+
+        // ── Horizontal line ───────────────────────────────────────
+        $pdf->line($LM, $y, $RM, $y, 0.5);
+
+        // ================================================================
+        //  SECTION 1 — FULL NAME
+        // ================================================================
+        $sec1Y = $y;
+        $secW  = $FW;
+
+        $pdf->secBar($LM, $y, $secW, ' 1  Full Name (Full expanded name to be mentioned as appearing in proof of identity/address', 11);
+        $pdf->text($LM + 3, $y + 19, "documents; initials are not permitted)", 1, 6);
+        $y += 22;
+
+        // Title checkboxes
+        $pdf->text($LM + 3, $y + 6, 'Please select title,', 1, 6.5);
+        $pdf->text($LM + 62, $y + 6, 'as applicable', 1, 6.5);
+        $title = strtolower($this->s($d['title'] ?? ''));
+        $pdf->chk($LM + 100, $y, $title === 'shri', 'Shri', 7);
+        $pdf->chk($LM + 145, $y, $title === 'smt',  'Smt', 7);
+        $pdf->chk($LM + 185, $y, $title === 'kumari', 'Kumari', 7);
+        $pdf->chk($LM + 235, $y, $title === 'm/s', 'M/s', 7);
+
+        // Right top: Signature / Left thumb box
+        $sigBoxX = $RM - 100;
+        $pdf->rect($sigBoxX, $y - 8, 98, 38, 'S');
+        $pdf->textC($sigBoxX, $y + 4, 98, 'Signature / Left thumb impression', 1, 5, [0.4,0.4,0.4]);
+
+        $y += 14;
+
+        // Last Name / Surname row
+        $pdf->rect($LM, $y, $secW, 9, 'B', [0.7,0.7,0.7], [0.88,0.88,0.88]);
+        $pdf->text($LM + 3, $y + 6.5, 'Last Name / Surname', 1, 6);
+        $y += 9;
+
+        [$last, $first, $middle] = $this->splitName($this->s($d['full_name']));
+        $pdf->charRow($LM + 3, $y + 1, $last, 28, 13, 11);
+        $y += 14;
+
+        // First Name row
+        $pdf->rect($LM, $y, $secW, 9, 'B', [0.7,0.7,0.7], [0.88,0.88,0.88]);
+        $pdf->text($LM + 3, $y + 6.5, 'First Name', 1, 6);
+        $y += 9;
+        $pdf->charRow($LM + 3, $y + 1, $first, 28, 13, 11);
+        $y += 14;
+
+        // Middle Name row
+        $pdf->rect($LM, $y, $secW, 9, 'B', [0.7,0.7,0.7], [0.88,0.88,0.88]);
+        $pdf->text($LM + 3, $y + 6.5, 'Middle Name', 1, 6);
+        $y += 9;
+        $pdf->charRow($LM + 3, $y + 1, $middle, 28, 13, 11);
+        $y += 14;
+
+        // Name on PAN card
+        $pdf->rect($LM, $y, $secW, 9, 'B', [0.7,0.7,0.7], [0.88,0.88,0.88]);
+        $pdf->text($LM + 3, $y + 6.5, 'Name you would like it printed on the PAN card', 1, 6);
+        $y += 9;
+        $pdf->charRow($LM + 3, $y + 1, $this->s($d['full_name']), 32, 13, 11);
+        $y += 16;
+        $pdf->line($LM, $y, $RM, $y, 0.4);
+
+        // ================================================================
+        //  SECTION 2 — DETAILS OF PARENTS
+        // ================================================================
+        $pdf->secBar($LM, $y, $secW, ' 2  Details of Parents (applicable only for Individual applicants)', 10);
+        $y += 10;
+
+        // Father's Name
+        $pdf->rect($LM, $y, $secW, 9, 'B', [0.7,0.7,0.7], [0.88,0.88,0.88]);
+        $pdf->text($LM + 3, $y + 6.5, "Father's Name (Mandatory. Even married women should fill in father's name only)", 1, 5.5);
+        $y += 9;
+
+        [$fLast, $fFirst, $fMiddle] = $this->splitName($this->s($d['father_name']));
+        $pdf->text($LM + 3, $y + 6, 'Last Name / Surname', 1, 6, [0.4,0.4,0.4]);
+        $pdf->charRow($LM + 3, $y + 8, $fLast, 24, 13, 11);
+        $y += 22;
+        $pdf->text($LM + 3, $y + 6, 'First Name', 1, 6, [0.4,0.4,0.4]);
+        $pdf->charRow($LM + 3, $y + 8, $fFirst, 24, 13, 11);
+        $y += 22;
+        $pdf->text($LM + 3, $y + 6, 'Middle Name', 1, 6, [0.4,0.4,0.4]);
+        $pdf->charRow($LM + 3, $y + 8, $fMiddle, 24, 13, 11);
+        $y += 22;
+
+        // Mother's Name (optional)
+        $pdf->rect($LM, $y, $secW, 9, 'B', [0.7,0.7,0.7], [0.88,0.88,0.88]);
+        $pdf->text($LM + 3, $y + 6.5, "Mother's Name (optional)", 1, 5.5);
+        $y += 9;
+
+        [$mLast, $mFirst, $mMiddle] = $this->splitName($this->s($d['mother_name']));
+        $pdf->text($LM + 3, $y + 6, 'Last Name / Surname', 1, 6, [0.4,0.4,0.4]);
+        $pdf->charRow($LM + 3, $y + 8, $mLast, 24, 13, 11);
+        $y += 22;
+        $pdf->text($LM + 3, $y + 6, 'First Name', 1, 6, [0.4,0.4,0.4]);
+        $pdf->charRow($LM + 3, $y + 8, $mFirst, 24, 13, 11);
+        $y += 22;
+        $pdf->text($LM + 3, $y + 6, 'Middle Name', 1, 6, [0.4,0.4,0.4]);
+        $pdf->charRow($LM + 3, $y + 8, $mMiddle, 24, 13, 11);
+        $y += 22;
+
+        // Print Father's / Mother's name on PAN card
+        $pdf->text($LM + 3, $y + 7,
+            "Select the name of either father or mother which you may like to be printed on PAN card (Select one only)",
+            1, 5.5);
+        $y += 14;
+        $pdf->text($LM + 3, $y + 7,
+            "(In case no option is provided then PAN card will be issued with father's name)", 1, 5.5);
+        $pdf->chk($LM + 195, $y, true,  "Father's Name", 6.5);
+        $pdf->chk($LM + 290, $y, false, "Mother's Name", 6.5);
+        $pdf->text($LM + 380, $y + 7, '(Please tick as applicable)', 1, 5.5, [0.4,0.4,0.4]);
+        $y += 16;
+        $pdf->line($LM, $y, $RM, $y, 0.4);
+
+        // ================================================================
+        //  SECTION 3 — DATE OF BIRTH
+        // ================================================================
+        $dobLabel = ' 3  Date of Birth/Incorporation/Agreement/Partnership/Trust Deed/ Formation of Body of individuals or Association of Persons';
+        $pdf->secBar($LM, $y, $secW, $dobLabel, 10);
+        $y += 10;
+
+        // Checkbox on left margin
+        $pdf->chk($LM + 3, $y + 3, true, '', 0);
+        // DOB label
+        $pdf->text($LM + 14, $y + 9, 'Day', 1, 6.5, [0.4,0.4,0.4]);
+        $pdf->text($LM + 40, $y + 9, 'Month', 1, 6.5, [0.4,0.4,0.4]);
+        $pdf->text($LM + 72, $y + 9, 'Year', 1, 6.5, [0.4,0.4,0.4]);
+        $pdf->dateRow($LM + 14, $y + 11, $this->s($d['dob']));
+        $y += 30;
+        $pdf->line($LM, $y, $RM, $y, 0.4);
+
+        // ================================================================
+        //  SECTION 4 — GENDER
+        // ================================================================
+        $pdf->secBar($LM, $y, $secW, ' 4  Gender (for \'Individual\' applicant only)', 10);
+        $y += 10;
+
+        $gender = strtolower($this->s($d['gender']));
+        $pdf->chk($LM + 3,   $y + 3, true,   '', 0);   // section checkbox
+        $pdf->chk($LM + 16,  $y + 3, $gender === 'male',        'Male',        7.5);
+        $pdf->chk($LM + 85,  $y + 3, $gender === 'female',      'Female',      7.5);
+        $pdf->chk($LM + 155, $y + 3, $gender === 'other',       'Transgender', 7.5);
+        $pdf->text($RM - 120, $y + 9, '(Please tick as applicable)', 1, 5.5, [0.4,0.4,0.4]);
+        $y += 18;
+        $pdf->line($LM, $y, $RM, $y, 0.4);
+
+        // ================================================================
+        //  SECTION 5 — Photo Mismatch
+        // ================================================================
+        $pdf->secBar($LM, $y, $secW, ' 5  Photo Mismatch', 10);
+        $y += 10;
+        $pdf->line($LM, $y, $RM, $y, 0.4);
+
+        // ================================================================
+        //  SECTION 6 — Signature Mismatch
+        // ================================================================
+        $pdf->secBar($LM, $y, $secW, ' 6  Signature Mismatch', 10);
+        $y += 10;
+        $pdf->line($LM, $y, $RM, $y, 0.4);
+
+        // ================================================================
+        //  SECTION 7 — ADDRESS FOR COMMUNICATION
+        // ================================================================
+        $pdf->secBar($LM, $y, $secW,
+            ' 7  Address for Communication', 10);
+        $y += 10;
+
+        // Residence / Office checkboxes
+        $pdf->chk($LM + 3, $y + 2, true, '', 0);
+        $pdf->chk($LM + 16, $y + 2, true, 'Residence', 7);
+        $pdf->chk($LM + 95, $y + 2, false, 'Office', 7);
+        $pdf->text($RM - 130, $y + 8, '(Please tick as applicable)', 1, 5.5, [0.4,0.4,0.4]);
+        $y += 16;
+
+        // Address fields
+        $addrFields = [
+            ['Name of Office (to be filled only in case of office address)', ''],
+            ['Flat/Room/ Door / Block No.',                $d['flat_no']        ?? ''],
+            ['Name of Premises/ Building/Village',         $d['premises']       ?? ''],
+            ['Road/Street/ Lane/Post Office',              $d['address_line1']  ?? ''],
+            ['Area / Locality / Taluka / Sub- Division',   $d['address_line2']  ?? ''],
+            ['Town / City / District',                     $d['city']           ?? ''],
+        ];
+
+        foreach ($addrFields as [$lbl, $val]) {
+            $pdf->rect($LM, $y, $secW, 9, 'B', [0.7,0.7,0.7], [0.88,0.88,0.88]);
+            $pdf->text($LM + 3, $y + 6.5, $lbl, 1, 5.5);
+            $y += 9;
+            $pdf->charRow($LM + 3, $y + 1, $this->s($val), 30, 13, 11);
             $y += 14;
-            $pdf->charBoxRow(42, $y, $d['previous_name'] ?? '', 26, 14, 14);
         }
 
-        /* Guardian (Minor to Major) */
-        if ($subType === 'Minor to Major') {
-            $y += 25;
-            $pdf->sectionBar($y, '2. Guardian Details (applicable for Minor to Major conversion)');
-            $y += 14;
-            $pdf->labelVal(42, $y, "Guardian's Name",     $d['guardian_name']     ?? '', 100, 180);
-            $y += 16;
-            $pdf->labelVal(42, $y, "Guardian's Relation", $d['guardian_relation'] ?? '', 100, 100);
-            $pdf->labelVal(250,$y, "Guardian's PAN",      $d['guardian_pan']      ?? '', 80,  100);
+        // State / Union Territory + Pincode + Country
+        $pdf->rect($LM, $y, $secW, 9, 'B', [0.7,0.7,0.7], [0.88,0.88,0.88]);
+        $pdf->text($LM + 3, $y + 6.5, 'State / Union Territory', 1, 5.5);
+        $pdf->text($LM + 190, $y + 6.5, 'Pincode / Zip code', 1, 5.5);
+        $pdf->text($LM + 310, $y + 6.5, 'Country Name', 1, 5.5);
+        $y += 9;
+
+        // State value — full text
+        $pdf->text($LM + 3, $y + 8, strtoupper($this->s($d['state'])), 4, 8);
+        // Pincode boxes
+        $pdf->charRow($LM + 190, $y + 1, $this->s($d['pincode']), 6, 13, 11);
+        // Country
+        $pdf->text($LM + 310, $y + 8, strtoupper($this->s($d['country'] ?? 'INDIA')), 4, 8);
+        $y += 14;
+        $pdf->line($LM, $y, $RM, $y, 0.4);
+
+        // ================================================================
+        //  SECTION 8 — Update Other Address
+        // ================================================================
+        $pdf->secBar($LM, $y, $secW,
+            ' 8  If you desire to update your other address also, give required details in additional sheet.', 10);
+        $y += 10;
+        $pdf->line($LM, $y, $RM, $y, 0.4);
+
+        // ================================================================
+        //  SECTION 9 — TELEPHONE / EMAIL
+        // ================================================================
+        $pdf->secBar($LM, $y, $secW, ' 9  Telephone Number & Email ID details', 10);
+        $y += 10;
+
+        $mobile = preg_replace('/\D/', '', $this->s($d['mobile']));
+
+        $pdf->text($LM + 3, $y + 7, 'Country code', 1, 5.5, [0.4,0.4,0.4]);
+        $pdf->text($LM + 55, $y + 7, 'Area/STD Code', 1, 5.5, [0.4,0.4,0.4]);
+        $pdf->text($LM + 130, $y + 7, 'Telephone / Mobile number', 1, 5.5, [0.4,0.4,0.4]);
+        $y += 10;
+
+        // Country code boxes (e.g. 91)
+        $pdf->charRow($LM + 3,  $y, '91', 3, 13, 11);
+        // STD / Area code boxes
+        $pdf->charRow($LM + 55, $y, '',   3, 13, 11);
+        // Mobile number boxes
+        $pdf->charRow($LM + 130, $y, $mobile, 10, 13, 11);
+        $y += 16;
+
+        // Email ID
+        $pdf->rect($LM, $y, $secW, 9, 'B', [0.7,0.7,0.7], [0.88,0.88,0.88]);
+        $pdf->text($LM + 3, $y + 6.5, 'Email ID', 1, 5.5);
+        $y += 9;
+        $email = $this->s($d['email']);
+        $pdf->charRow($LM + 3, $y + 1, $email, 38, 12.5, 11);
+        $y += 16;
+        $pdf->line($LM, $y, $RM, $y, 0.4);
+
+        // ================================================================
+        //  SECTION 10 — AADHAAR
+        // ================================================================
+        $pdf->secBar($LM, $y, $secW, ' 10  AADHAAR number (if allotted)', 10);
+        $y += 10;
+
+        $pdf->chk($LM + 3, $y + 2, true, '', 0);
+        $pdf->aadhaarRow($LM + 20, $y + 1, $this->s($d['aadhaar']));
+
+        // Label: Name as per AADHAAR letter/card
+        $pdf->text($LM + 3, $y + 16, 'Name as per AADHAAR letter/card', 1, 5.5, [0.4,0.4,0.4]);
+        $y += 18;
+        $pdf->charRow($LM + 3, $y + 1, $this->s($d['full_name']), 28, 13, 11);
+        $y += 16;
+        $pdf->line($LM, $y, $RM, $y, 0.4);
+
+        // ================================================================
+        //  SECTION 11 — OTHER PAN NUMBERS
+        // ================================================================
+        $pdf->secBar($LM, $y, $secW,
+            ' 11  Mention other Permanent Account Numbers (PANs) inadvertently allotted to you', 10);
+        $y += 10;
+
+        $col4 = $FW / 4;
+        for ($c = 0; $c < 4; $c++) {
+            $cx = $LM + $c * $col4;
+            $pdf->text($cx + 3, $y + 7, 'PAN ' . ($c + 1), 1, 6, [0.4,0.4,0.4]);
+            $pdf->charRow($cx + 28, $y + 1, '', 10, 11, 11);
+            if ($c < 3) $pdf->line($cx + $col4, $y, $cx + $col4, $y + 14, 0.3);
         }
-
-        /* Updated personal details */
-        $y += ($subType === 'Correction' ? 25 : 30);
-        $label = ($subType === 'After Marriage') ? '3. Updated Name' : '2. Updated Personal Details';
-        $pdf->sectionBar($y, $label);
-        $y += 14;
-        $pdf->charBoxRow(42, $y, $d['full_name'] ?? '', 26, 14, 14);
-        $y += 22;
-        $pdf->text(42, $y, 'Date of Birth (Updated):', 1, 7.5, [0.35,0.35,0.35]);
-        $pdf->dateBox(190, $y - 1, $d['dob'] ?? '');
-        $pdf->text(370, $y, 'Gender:', 1, 7.5, [0.35,0.35,0.35]);
-        $isMale = strtolower($d['gender'] ?? '') === 'male';
-        $pdf->chkbox(410, $y - 8, $isMale,   'Male',   8.5);
-        $pdf->chkbox(450, $y - 8, !$isMale,  'Female', 8.5);
-
-        /* Address section */
-        $y += 22;
-        $pdf->sectionBar($y, '3. Updated Address Details');
-        $y += 14;
-        $pdf->labelVal(42, $y, 'Address Line 1', $d['address_line1'] ?? '', 95, 200);
         $y += 16;
-        $pdf->labelVal(42, $y, 'Address Line 2', $d['address_line2'] ?? '', 95, 200);
-        $y += 16;
-        $pdf->labelVal(42, $y, 'City/Town',      $d['city']   ?? '', 95, 130);
-        $pdf->labelVal(290,$y, 'State/UT',       $d['state']  ?? '', 60, 100);
-        $y += 16;
-        $pdf->text(42, $y, 'PIN Code:', 1, 7.5, [0.35,0.35,0.35]);
-        $pdf->charBoxRow(105, $y - 1, $d['pincode'] ?? '', 6, 14, 14);
+        $pdf->line($LM, $y, $RM, $y, 0.4);
 
-        /* Contact */
-        $y += 26;
-        $pdf->sectionBar($y, '4. Contact Details (Updated)');
+        // ================================================================
+        //  SECTION 12 — VERIFICATION / DECLARATION
+        // ================================================================
+        $pdf->secBar($LM, $y, $secW, ' 12  Verification', 10);
+        $y += 10;
+
+        $name  = $this->s($d['full_name']);
+        $srcOf = 'SELF';
+
+        // Line 1
+        $pdf->text($LM + 3, $y + 7,
+            'I/We ', 1, 6.5);
+        $pdf->charRow($LM + 22, $y + 1, $name, 22, 12, 10);
+        $pdf->text($LM + 22 + 22 * 12 + 4, $y + 7,
+            ', the applicant, in the capacity of ', 1, 6.5);
+        $capX = $LM + 22 + 22 * 12 + 4 + 130;
+        $pdf->charRow($capX, $y + 1, $srcOf, 8, 12, 10);
+        $pdf->text($capX + 8 * 12 + 4, $y + 7, 'do hereby', 1, 6.5);
         $y += 14;
-        $pdf->labelVal(42, $y,  'Mobile', $d['mobile'] ?? '', 60, 120);
-        $pdf->labelVal(260,$y,  'Email',  $d['email']  ?? '', 60, 200);
 
-        /* Aadhaar */
-        $y += 22;
-        $pdf->sectionBar($y, '5. Aadhaar Number');
-        $y += 14;
-        $pdf->aadhaarBox(42, $y, $d['aadhaar'] ?? '');
-
-        /* Documents submitted */
-        $y += 25;
-        $pdf->sectionBar($y, '6. Documents Submitted');
-        $y += 14;
-        $docs = ['copy of existing PAN', 'supporting document for change', 'Aadhaar Copy', 'ID Proof'];
-        foreach ($docs as $i => $doc) {
-            $bx = 42 + ($i % 2) * 250;
-            $by = $y + intdiv($i, 2) * 14;
-            $pdf->chkbox($bx, $by, true, $doc, 8);
-        }
-
-        /* Declaration */
-        $y += 45;
-        $pdf->sectionBar($y, '7. Declaration');
-        $y += 14;
-        $pdf->text(42, $y, 'I/We declare that information given above is correct and complete.', 1, 8);
-        $y += 16;
-        $pdf->placeholderBox(42, $y, 160, 50, 'Signature / Thumb Impression');
-        $pdf->text(220, $y + 10, 'Date:', 1, 8);
-        $pdf->dateBox(255, $y + 8 - 3, $d['created_at'] ?? date('Y-m-d'));
-
-        $this->drawAckStrip($pdf, $d, $y + 65);
-        return $pdf;
-    }
-
-    // ─── Reprint / Duplicate / Lost / PAN 2.0 ────────────────────
-    private function buildReprint(array $d, string $subType = 'Reprint'): PanPdf
-    {
-        $pdf = new PanPdf();
-        $pdf->addPage();
-        $pdf->setLineWidth(0.5);
-
-        $formTitle = str_contains($subType,'2.0')
-            ? 'Request for PAN 2.0 (with QR Code) — Reissue / Upgrade'
-            : 'Request for Duplicate / Reprint of PAN Card';
-
-        $this->drawHeader($pdf, $d, $formTitle, "Service: {$d['service_type']}");
-
-        $y = 100;
-        $pdf->sectionBar($y, '1. Existing PAN (to be quoted mandatorily)');
-        $y += 14;
-        $pdf->panBoxRow(42, $y, $d['existing_pan'] ?? '');
-
-        $y += 24;
-        $pdf->sectionBar($y, '2. Reason for Request');
-        $y += 14;
-        $reason = $d['duplicate_reason'] ?? $d['lost_reason'] ?? $subType;
-        $reasons = ['Lost','Damaged','Theft','PAN 2.0 Upgrade','Other'];
-        foreach ($reasons as $i => $r) {
-            $pdf->chkbox(42 + $i * 100, $y, ($r === $reason || str_contains($reason, $r)), $r, 8);
-        }
-
-        $y += 22;
-        $pdf->sectionBar($y, '3. Personal Details (as per PAN records)');
-        $y += 14;
-        $pdf->charBoxRow(42, $y, $d['full_name'] ?? '', 26, 14, 14);
-        $y += 22;
-        $pdf->text(42, $y, 'Date of Birth:', 1, 7.5, [0.35,0.35,0.35]);
-        $pdf->dateBox(115, $y - 1, $d['dob'] ?? '');
-        $pdf->text(280, $y, 'Gender:', 1, 7.5, [0.35,0.35,0.35]);
-        $isMale = strtolower($d['gender'] ?? '') === 'male';
-        $pdf->chkbox(315, $y - 8, $isMale,  'Male',   8.5);
-        $pdf->chkbox(355, $y - 8, !$isMale, 'Female', 8.5);
-        $y += 22;
-        $pdf->text(42, $y, 'Aadhaar:', 1, 7.5, [0.35,0.35,0.35]);
-        $pdf->aadhaarBox(95, $y - 1, $d['aadhaar'] ?? '');
-
-        $y += 24;
-        $pdf->sectionBar($y, '4. Communication Address');
-        $y += 14;
-        $pdf->labelVal(42, $y,  'Address',  ($d['address_line1'] ?? '') . ', ' . ($d['city'] ?? ''), 70, 300);
-        $y += 16;
-        $pdf->text(42, $y, 'PIN Code:', 1, 7.5, [0.35,0.35,0.35]);
-        $pdf->charBoxRow(105, $y - 1, $d['pincode'] ?? '', 6, 14, 14);
-        $pdf->labelVal(250,$y, 'State', $d['state'] ?? '', 50, 100);
-
-        $y += 24;
-        $pdf->sectionBar($y, '5. Contact');
-        $y += 14;
-        $pdf->labelVal(42, $y,  'Mobile', $d['mobile'] ?? '', 60, 120);
-        $pdf->labelVal(260,$y,  'Email',  $d['email']  ?? '', 60, 200);
-
-        $y += 24;
-        $pdf->sectionBar($y, '6. Documents Submitted');
-        $y += 14;
-        $docs = ['ID Proof', 'Address Proof', 'Aadhaar Copy', 'FIR / Affidavit (if lost)'];
-        foreach ($docs as $i => $doc) {
-            $bx = 42 + ($i % 2) * 260;
-            $by = $y + intdiv($i, 2) * 14;
-            $pdf->chkbox($bx, $by, true, $doc, 8);
-        }
-
-        $y += 42;
-        $pdf->sectionBar($y, '7. Declaration');
-        $y += 14;
-        $pdf->text(42, $y, 'I/We declare that the information provided above is correct and I/We are the', 1, 8);
+        $pdf->text($LM + 3, $y + 7,
+            'declare that what is stated above is true to the best of my/our information and belief.', 1, 6.5);
         $y += 11;
-        $pdf->text(42, $y, 'lawful holder of the PAN mentioned and request reprint/reissue.', 1, 8);
+
+        $pdf->text($LM + 3, $y + 7, 'I/We have enclosed', 1, 6.5);
+        $pdf->charRow($LM + 75, $y + 1, '1', 2, 13, 11);
+        $pdf->text($LM + 103, $y + 7, '(number of documents) in support of proposed changes / corrections.', 1, 6.5);
+        $y += 14;
+
+        // Place row
+        $pdf->text($LM + 3, $y + 7, 'Place', 1, 6.5);
+        $pdf->rect($LM + 25, $y, 100, 12, 'S');
+        $pdf->text($LM + 28, $y + 8.5, $this->s($d['city']), 4, 7);
+        $y += 16;
+
+        // Date row
+        $pdf->text($LM + 3, $y + 7, 'Date', 1, 6.5);
+        $pdf->dateRow($LM + 25, $y, $this->s($d['created_at'] ?? date('Y-m-d')));
         $y += 22;
-        $pdf->placeholderBox(42, $y, 160, 50, 'Signature / Thumb Impression');
-        $pdf->text(220, $y + 10, 'Date:', 1, 8);
-        $pdf->dateBox(255, $y + 8 - 3, $d['created_at'] ?? date('Y-m-d'));
 
-        $this->drawAckStrip($pdf, $d, $y + 65);
+        // Signature box (bottom right)
+        $sigW = 130; $sigH2 = 40;
+        $sigX = $RM - $sigW;
+        $pdf->rect($sigX, $y - 62, $sigW, $sigH2 + 22, 'S');
+        $pdf->textC($sigX, $y - 62 + $sigH2 + 14, $sigW,
+            'Signature / Left Thumb Impression of', 1, 5.5, [0.4,0.4,0.4]);
+        $pdf->textC($sigX, $y - 62 + $sigH2 + 21, $sigW,
+            'Applicant (inside the box)', 1, 5.5, [0.4,0.4,0.4]);
+
+        // ACK strip at very bottom
+        $ackY = 808;
+        $pdf->line($LM, $ackY, $RM, $ackY, 0.8);
+        $pdf->rect($LM, $ackY + 1, $FW, 12, 'B', [0,0,0], [0.9,0.9,0.9]);
+        $pdf->text($LM + 4, $ackY + 9,
+            'ACK No: ' . $this->s($d['ack_no']) . '   |   ' .
+            'Service: ' . $this->s($d['service_type']) . '   |   ' .
+            'Date: ' . date('d/m/Y', strtotime($this->s($d['created_at'] ?? 'now'))),
+            1, 6.5);
+
         return $pdf;
-    }
-
-    // ── Shared drawing methods ────────────────────────────────────
-
-    private function drawHeader(PanPdf $pdf, array $d,
-                                 string $title, string $subtitle = ''): void
-    {
-        // Emblem-style box
-        $pdf->rect(40, 35, 515, 50, 'B', [0.1,0.22,0.46], [0.96,0.97,1]);
-        $pdf->setLineWidth(1.2);
-        $pdf->rect(40, 35, 515, 50, 'S');
-        $pdf->setLineWidth(0.5);
-
-        // GOI crest placeholder
-        $pdf->rect(44, 38, 35, 44, 'S');
-        $pdf->textCenter(44, 66, 35, 'GOI', 2, 7, [0.3,0.3,0.3]);
-
-        $pdf->textCenter(40, 49, 515, 'GOVERNMENT OF INDIA — INCOME TAX DEPARTMENT', 2, 10, [0.1,0.22,0.46]);
-        $pdf->textCenter(40, 63, 515, $title, 2, 9);
-        if ($subtitle) {
-            $pdf->textCenter(40, 74, 515, $subtitle, 1, 7.5, [0.4,0.4,0.4]);
-        }
-        $pdf->textCenter(40, 83, 515,
-            'Under Section 139A of the Income-tax Act, 1961 | NSDL e-Gov / UTITSL', 1, 7, [0.5,0.5,0.5]);
-    }
-
-    private function drawAckStrip(PanPdf $pdf, array $d, float $y): void
-    {
-        $pdf->line(40, $y, 555, $y, 0.8);
-        $pdf->text(40, $y + 9, 'ACKNOWLEDGEMENT SLIP (Retain for records)', 2, 8, [0.1,0.22,0.46]);
-        $pdf->text(40, $y + 21, 'ACK No.:', 1, 8);
-        $pdf->text(90, $y + 21, $d['ack_no'] ?? '', 2, 10, [0.1,0.22,0.46]);
-        $pdf->text(270,$y + 21, 'Service:', 1, 7.5);
-        $pdf->text(305,$y + 21, $d['service_type'] ?? '', 2, 8);
-        $pdf->text(40, $y + 33, 'Date:', 1, 7.5);
-        $pdf->text(65, $y + 33, date('d M Y', strtotime($d['created_at'] ?? 'now')), 2, 8);
-        $pdf->text(200,$y + 33, 'Payment Status:', 1, 7.5);
-        $pdf->text(280,$y + 33, 'PAID — SUCCESS', 2, 8, [0, 0.5, 0]);
     }
 }

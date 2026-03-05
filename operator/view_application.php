@@ -9,6 +9,7 @@ require_once __DIR__ . '/../app/models/Application.php';
 $appModel = new Application();
 $id  = (int)($_GET['id'] ?? 0);
 $app = $appModel->findById($id);
+$appDocs = $appModel->getDocuments($id);
 if (!$app || $app['payment_status'] !== 'Success') {
     header("Location: applications.php");
     exit;
@@ -18,11 +19,20 @@ if (!$app || $app['payment_status'] !== 'Success') {
 $successMsg = $_GET['success'] ?? '';
 $errorMsg   = $_GET['error']   ?? '';
 
-// Determine allowed next statuses based on current status
-$transitions = [
-    'Submitted'    => ['Under Review'],
-    'Under Review' => ['Approved', 'Rejected'],
-];
+// db_track (Other PAN Services) vs api_track use different transition rules
+$track = $app['service_track'] ?? 'db_track';
+if ($track === 'db_track') {
+    $transitions = [
+        'Submitted'    => ['Under Review'],
+        'Under Review' => ['Approved', 'Rejected'],
+        'Approved'     => ['Completed'],
+    ];
+} else {
+    $transitions = [
+        'Submitted'    => ['Under Review'],
+        'Under Review' => ['Approved', 'Rejected'],
+    ];
+}
 $allowedNext = $transitions[$app['status']] ?? [];
 
 // Labels for display
@@ -32,8 +42,10 @@ $statusColors = [
     'Under Review' => ['bg'=>'#6366F1','txt'=>'#fff'],
     'Approved'     => ['bg'=>'#198754','txt'=>'#fff'],
     'Rejected'     => ['bg'=>'#DC3545','txt'=>'#fff'],
+    'Completed'    => ['bg'=>'#0891B2','txt'=>'#fff'],
 ];
 $sc = $statusColors[$app['status']] ?? ['bg'=>'#6B7280','txt'=>'#fff'];
+$isDbTrack = ($track === 'db_track');
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -209,28 +221,14 @@ $sc = $statusColors[$app['status']] ?? ['bg'=>'#6B7280','txt'=>'#fff'];
                 <div class="info-card">
                     <h6><i class="fa-solid fa-folder-open me-2 text-primary"></i>Uploaded Documents</h6>
                     <div class="d-flex flex-wrap gap-2 mt-2">
-                    <?php
-                    $docs = [
-                        'Photo'          => $app['photo'],
-                        'Aadhaar'        => $app['aadhaar_file'],
-                        'Signature'      => $app['signature_file'],
-                        'PAN Copy'       => $app['pan_copy_file'],
-                        'ID Proof'       => $app['id_proof'],
-                        'Address Proof'  => $app['address_proof'],
-                        'Birth Cert.'    => $app['birth_certificate'],
-                        'Marriage Cert.' => $app['marriage_certificate'],
-                        'Proof of Loss'  => $app['proof_of_loss'],
-                    ];
-                    $storageBase = '../storage/uploads/';
-                    foreach ($docs as $label => $file):
-                        if (empty($file)) continue;
-                    ?>
-                        <a href="<?= htmlspecialchars($storageBase . $file) ?>" target="_blank" class="doc-link">
-                            <i class="fa-solid fa-file-image text-primary"></i> <?= $label ?>
-                        </a>
-                    <?php endforeach; ?>
-                    <?php if (!array_filter($docs)): ?>
+                    <?php if (empty($appDocs)): ?>
                         <span class="text-muted small">No documents uploaded.</span>
+                    <?php else: ?>
+                        <?php foreach ($appDocs as $doc): ?>
+                            <a href="../<?= htmlspecialchars($doc['file_path']) ?>" target="_blank" class="doc-link" title="<?= htmlspecialchars($doc['document_type']) ?>">
+                                <i class="fa-solid fa-file-image text-primary"></i> <?= htmlspecialchars($doc['document_category']) ?>
+                            </a>
+                        <?php endforeach; ?>
                     <?php endif; ?>
                     </div>
                 </div>
@@ -283,7 +281,14 @@ $sc = $statusColors[$app['status']] ?? ['bg'=>'#6B7280','txt'=>'#fff'];
                     </div>
                     <?php endif; ?>
 
-                    <!-- Submit to API -->
+                    <!-- Submit to API / DB Track Notice -->
+                    <?php if ($isDbTrack): ?>
+                    <div class="alert py-2 small mb-0" style="background:#F0FDF4;border:1px solid #BBF7D0;border-radius:10px;">
+                        <i class="fa-solid fa-database me-1 text-success"></i>
+                        <strong>No API Call Required.</strong><br>
+                        <span class="text-muted">This service is processed <strong>internally</strong>. Mark status as <strong>Completed</strong> once done.</span>
+                    </div>
+                    <?php else: ?>
                     <?php
                     $canSubmitApi = ($app['status'] === 'Approved' && $app['payment_status'] === 'Success' && $app['api_status'] !== 'Submitted');
                     ?>
@@ -308,6 +313,7 @@ $sc = $statusColors[$app['status']] ?? ['bg'=>'#6B7280','txt'=>'#fff'];
                         <?php endif; ?>
                         <?php endif; ?>
                     </form>
+                    <?php endif; ?>
 
                     <hr class="my-3">
 
@@ -317,25 +323,23 @@ $sc = $statusColors[$app['status']] ?? ['bg'=>'#6B7280','txt'=>'#fff'];
                         <div><i class="fa-solid fa-clock-rotate-left me-1"></i> Updated: <strong><?= date('d M Y, h:i A', strtotime($app['updated_at'] ?? $app['created_at'])) ?></strong></div>
                     </div>
 
-                    <!-- PAN Form PDF -->
-                    <?php if (!empty($app['pdf_path'])): ?>
+                    <!-- PAN Form 49A -->
                     <hr class="my-3">
                     <div>
                         <div class="fw-bold small text-muted mb-2 text-uppercase" style="letter-spacing:.04em;">
                             <i class="fa-solid fa-file-pdf me-1 text-danger"></i> PAN Application Form
                         </div>
                         <div class="d-flex gap-2 flex-wrap">
-                            <a href="../public/download_pdf.php?file=<?= urlencode($app['pdf_path']) ?>&action=view"
+                            <a href="../public/view_pan_form.php?id=<?= (int)$app['id'] ?>"
                                target="_blank" class="btn btn-outline-primary btn-sm fw-semibold">
-                                <i class="fa-solid fa-eye me-1"></i> View PDF
+                                <i class="fa-solid fa-eye me-1"></i> View Form 49A
                             </a>
-                            <a href="../public/download_pdf.php?file=<?= urlencode($app['pdf_path']) ?>"
+                            <a href="../public/view_pan_form.php?id=<?= (int)$app['id'] ?>&print=1"
                                class="btn btn-outline-success btn-sm fw-semibold">
-                                <i class="fa-solid fa-download me-1"></i> Download PDF
+                                <i class="fa-solid fa-print me-1"></i> Print / Save PDF
                             </a>
                         </div>
                     </div>
-                    <?php endif; ?>
 
                 </div>
             </div><!-- /right col -->

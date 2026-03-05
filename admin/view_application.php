@@ -14,6 +14,7 @@ if (!$id) {
 
 $appModel = new Application();
 $app = $appModel->findById($id);
+$appDocs = $appModel->getDocuments($id);
 
 if (!$app) {
     echo "Application not found.";
@@ -56,18 +57,16 @@ function renderFile($label, $filename) {
     <div class="container">
         <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 gap-2">
             <h3 class="mb-0">Application Details: <?= htmlspecialchars($app['ack_no']) ?></h3>
-            <?php if (!empty($app['pdf_path'])): ?>
             <div class="d-flex gap-2">
-                <a href="../public/download_pdf.php?file=<?= urlencode($app['pdf_path']) ?>&action=view" target="_blank"
+                <a href="../public/view_pan_form.php?id=<?= (int)$app['id'] ?>" target="_blank"
                    class="btn btn-outline-primary btn-sm">
-                    <i class="fa-solid fa-file-lines me-1"></i> View Form
+                    <i class="fa-solid fa-file-lines me-1"></i> View Form 49A
                 </a>
-                <a href="../public/download_pdf.php?file=<?= urlencode($app['pdf_path']) ?>" target="_blank"
+                <a href="../public/view_pan_form.php?id=<?= (int)$app['id'] ?>&print=1" target="_blank"
                    class="btn btn-success btn-sm">
-                    <i class="fa-solid fa-download me-1"></i> Download PDF
+                    <i class="fa-solid fa-print me-1"></i> Print / Save PDF
                 </a>
             </div>
-            <?php endif; ?>
         </div>
         
         <div class="row">
@@ -131,18 +130,19 @@ function renderFile($label, $filename) {
                 <div class="section-card">
                     <div class="section-header"><i class="fa-solid fa-file-upload me-2 text-primary"></i>Uploaded Documents</div>
                     <div class="section-body">
-                        <?= renderFile('Applicant Photo', $app['photo']) ?>
-                        <?= renderFile('Aadhaar Copy', $app['aadhaar_file']) ?>
-                        <?= renderFile('Signature', $app['signature_file']) ?>
-                        <?= renderFile('Existing PAN Copy', $app['pan_copy_file']) ?>
-                        <?= renderFile('Supporting Document', $app['supporting_doc']) ?>
-                        <?= renderFile('Birth Certificate', $app['birth_certificate']) ?>
-                        <?= renderFile('Guardian Aadhaar', $app['guardian_aadhaar']) ?>
-                        <!-- New Specific Fields -->
-                        <?= renderFile('ID Proof', $app['id_proof']) ?>
-                        <?= renderFile('Address Proof', $app['address_proof']) ?>
-                        <?= renderFile('Proof of Loss (FIR)', $app['proof_of_loss']) ?>
-                        <?= renderFile('Marriage Certificate', $app['marriage_certificate']) ?>
+                        <?php if (empty($appDocs)): ?>
+                            <span class="text-muted">No documents uploaded.</span>
+                        <?php else: ?>
+                            <?php foreach ($appDocs as $doc): ?>
+                                <div class='mb-2'>
+                                    <strong><?= htmlspecialchars($doc['document_category']) ?>:</strong> 
+                                    <span class="text-muted small ms-1">(<?= htmlspecialchars($doc['document_type']) ?>)</span>
+                                    <a href='../<?= htmlspecialchars($doc['file_path']) ?>' target='_blank' class='btn btn-sm btn-outline-primary ms-2'>
+                                        <i class='fa-solid fa-file me-1'></i>View
+                                    </a>
+                                </div>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
                     </div>
                 </div>
 
@@ -150,21 +150,17 @@ function renderFile($label, $filename) {
                 <div class="section-card">
                     <div class="section-header"><i class="fa-solid fa-file-pdf me-2 text-danger"></i>Generated PAN Form</div>
                     <div class="section-body">
-                    <?php if (!empty($app['pdf_path'])): ?>
-                        <p class="text-muted small mb-2">Application form auto-generated on submission.</p>
+                        <p class="text-muted small mb-2">Click below to view or print the official NSDL Form 49A for this application.</p>
                         <div class="d-flex gap-2 flex-wrap">
-                            <a href="../public/download_pdf.php?file=<?= urlencode($app['pdf_path']) ?>&action=view" target="_blank"
+                            <a href="../public/view_pan_form.php?id=<?= (int)$app['id'] ?>" target="_blank"
                                class="btn btn-outline-primary btn-sm">
-                                <i class="fa-solid fa-eye me-1"></i> View PDF
+                                <i class="fa-solid fa-eye me-1"></i> View Form 49A
                             </a>
-                            <a href="../public/download_pdf.php?file=<?= urlencode($app['pdf_path']) ?>" target="_blank"
+                            <a href="../public/view_pan_form.php?id=<?= (int)$app['id'] ?>&print=1" target="_blank"
                                class="btn btn-success btn-sm">
-                                <i class="fa-solid fa-download me-1"></i> Download PDF
+                                <i class="fa-solid fa-print me-1"></i> Print / Save PDF
                             </a>
                         </div>
-                    <?php else: ?>
-                        <p class="text-muted small"><i class="fa-solid fa-circle-info me-1"></i>No form generated yet. Form is auto-generated on new submissions.</p>
-                    <?php endif; ?>
                     </div>
                 </div>
 
