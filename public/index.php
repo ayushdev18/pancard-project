@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PAN Card Services – Apply, Correct & Reprint Online | InstantePAN</title>
+    <title>PAN Card Services</title>
     <meta name="description" content="India's trusted platform for PAN card services. Apply for a new PAN card, make corrections, request reprints, and track your application online.">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -437,7 +437,7 @@
             <a href="index.php" class="d-flex align-items-center gap-2 text-decoration-none flex-shrink-0">
                 <div class="nav-logo-icon"><i class="fa-solid fa-id-card"></i></div>
                 <div class="nav-logo-text">
-                    <strong>PAN Card Services</strong>
+                    <strong>INSTANT E PAN</strong>
                     <span>QUICK &bull; SECURE &bull; RELIABLE</span>
                 </div>
             </a>
@@ -1319,6 +1319,10 @@
                 <div class="footer-contact-row">
                     <div class="footer-contact-icon"><i class="fa-solid fa-envelope"></i></div>
                     <div class="footer-contact-text">info@instantepan.com</div>
+                </div>
+                <div class="footer-contact-row">
+                    <div class="footer-contact-icon"><i class="fa-solid fa-envelope"></i></div>
+                    <div class="footer-contact-text"> mojssam.digital.point@gmail.com</div>
                 </div>
                 <div class="footer-contact-row">
                     <div class="footer-contact-icon"><i class="fa-solid fa-location-dot"></i></div>

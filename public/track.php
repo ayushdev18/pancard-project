@@ -10,16 +10,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $ack_no !== '') {
     $searched = true;
     $conn = getDBConnection();
     $stmt = $conn->prepare("SELECT * FROM applications WHERE ack_no = ? LIMIT 1");
-    $stmt->bind_param("s", $ack_no);
-    $stmt->execute();
-    $res = $stmt->get_result();
-    if ($res->num_rows === 1) {
-        $result = $res->fetch_assoc();
+    $stmt->execute([$ack_no]);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($row) {
+        $result = $row;
     } else {
         $error = 'No application found with this acknowledgment number.';
     }
-    $stmt->close();
-    $conn->close();
 }
 ?>
 <!DOCTYPE html>

@@ -11,6 +11,7 @@ let currentStep = 1;
 let totalSteps = 8;
 let csrfToken = document.getElementById('csrfToken')?.value || '';
 let isStep2Skipped = false;
+let paymentCompleted = false; // True after Razorpay payment verified
 
 // Services that skip Step 2 entirely
 const SKIP_STEP2 = ['Apply New PAN Card', 'PAN 2.0 with QR'];
@@ -585,6 +586,13 @@ async function nextStep() {
         nextStepNum = 3;
     }
 
+    // ── RAZORPAY GATE: Step 7 → Step 8 ──────────────────────────
+    // After docs saved, trigger payment before showing Review step
+    if (currentStep === 7 && nextStepNum === 8 && !paymentCompleted) {
+        await triggerRazorpayPayment();
+        return; // showStep(8) will be called after payment success
+    }
+
     showStep(nextStepNum);
 }
 
@@ -930,6 +938,126 @@ function maskAadhaar(a) {
 function jumpToStep(step, event) {
     if (event) event.preventDefault();
     showStep(step);
+}
+
+// ════════════════════════════════════════════════════════════════
+//  RAZORPAY PAYMENT GATE
+// ════════════════════════════════════════════════════════════════
+async function triggerRazorpayPayment() {
+    const cfg = document.getElementById('rzpConfig');
+    const keyId = cfg?.dataset.key ?? '';
+    const fee = parseInt(cfg?.dataset.fee ?? '107');
+    const csrf = cfg?.dataset.csrf ?? csrfToken;
+
+    // Show our payment summary modal first
+    const rzpModal = new bootstrap.Modal(document.getElementById('rzpPayModal'));
+    const payBtn = document.getElementById('rzpPayBtn');
+    const statusEl = document.getElementById('rzpPayStatus');
+
+    // Reset state each time
+    statusEl.style.display = 'none';
+    payBtn.disabled = false;
+    payBtn.innerHTML = '<i class="fa-solid fa-lock"></i> Pay \u20b9' + fee + '.00 Securely';
+
+    rzpModal.show();
+
+    // Wire the Pay button inside the modal
+    const onPayClick = async () => {
+        payBtn.disabled = true;
+        payBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Creating order...';
+        statusEl.style.display = 'none';
+
+        // 1. Create Razorpay order server-side
+        let orderData;
+        try {
+            const fd = new FormData();
+            fd.append('csrf_token', csrf);
+            const res = await fetch('razorpay_order.php', { method: 'POST', body: fd });
+            orderData = await res.json();
+        } catch (e) {
+            statusEl.textContent = 'Network error. Please try again.';
+            statusEl.style.display = 'block';
+            payBtn.disabled = false;
+            payBtn.innerHTML = '<i class="fa-solid fa-lock"></i> Pay \u20b9' + fee + '.00 Securely';
+            return;
+        }
+
+        if (orderData.status !== 'ok') {
+            statusEl.textContent = orderData.message || 'Failed to create payment order.';
+            statusEl.style.display = 'block';
+            payBtn.disabled = false;
+            payBtn.innerHTML = '<i class="fa-solid fa-lock"></i> Pay \u20b9' + fee + '.00 Securely';
+            return;
+        }
+
+        // 2. Open Razorpay Checkout popup
+        const form = document.getElementById('panForm');
+        const name = document.getElementById('full_name')?.value || 'Applicant';
+        const mobile = document.getElementById('mobile')?.value || '';
+        const email = document.getElementById('email')?.value || '';
+
+        const rzpOptions = {
+            key: orderData.key_id,
+            amount: orderData.amount,
+            currency: 'INR',
+            name: 'PAN Card Services',
+            description: 'PAN Application Fee',
+            order_id: orderData.order_id,
+            prefill: { name, email, contact: '+91' + mobile },
+            theme: { color: '#1a56db' },
+            modal: {
+                ondismiss: () => {
+                    // User cancelled checkout — re-enable Pay button
+                    payBtn.disabled = false;
+                    payBtn.innerHTML = '<i class="fa-solid fa-lock"></i> Pay \u20b9' + fee + '.00 Securely';
+                    statusEl.textContent = 'Payment cancelled. Please try again to proceed.';
+                    statusEl.style.display = 'block';
+                }
+            },
+            handler: async (response) => {
+                // 3. Verify signature server-side
+                payBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Verifying...';
+
+                const vfd = new FormData();
+                vfd.append('csrf_token', csrf);
+                vfd.append('razorpay_order_id', response.razorpay_order_id);
+                vfd.append('razorpay_payment_id', response.razorpay_payment_id);
+                vfd.append('razorpay_signature', response.razorpay_signature);
+
+                try {
+                    const vres = await fetch('razorpay_verify.php', { method: 'POST', body: vfd });
+                    const vdata = await vres.json();
+
+                    if (vdata.status === 'ok') {
+                        // ✅ Payment verified — close modal and go to Step 8
+                        paymentCompleted = true;
+                        rzpModal.hide();
+                        showStep(8);
+                    } else {
+                        statusEl.textContent = vdata.message || 'Payment verification failed.';
+                        statusEl.style.display = 'block';
+                        payBtn.disabled = false;
+                        payBtn.innerHTML = '<i class="fa-solid fa-lock"></i> Pay \u20b9' + fee + '.00 Securely';
+                    }
+                } catch (e) {
+                    statusEl.textContent = 'Verification error. Please contact support if amount was debited.';
+                    statusEl.style.display = 'block';
+                    payBtn.disabled = false;
+                    payBtn.innerHTML = '<i class="fa-solid fa-lock"></i> Pay \u20b9' + fee + '.00 Securely';
+                }
+            },
+        };
+
+        const rzp = new Razorpay(rzpOptions);
+        rzp.open();
+        payBtn.disabled = false;
+        payBtn.innerHTML = '<i class="fa-solid fa-lock"></i> Pay \u20b9' + fee + '.00 Securely';
+    };
+
+    // Attach listener — clone to remove any old ones
+    const freshBtn = payBtn.cloneNode(true);
+    payBtn.parentNode.replaceChild(freshBtn, payBtn);
+    freshBtn.addEventListener('click', onPayClick);
 }
 
 // ════════════════════════════════════════════════════════════════

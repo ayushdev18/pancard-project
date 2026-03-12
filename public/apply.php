@@ -1,6 +1,10 @@
 <?php
 // public/apply.php — 8-Step PAN Card Application Wizard
 if (session_status() === PHP_SESSION_NONE) session_start();
+require_once __DIR__ . '/../config/database.php';
+loadEnv(__DIR__ . '/../.env');
+$rzpKeyId = $_ENV['PAYMENT_GW_KEY'] ?? '';
+$rzpFee   = (int)($_ENV['PAYMENT_FEE'] ?? 107);
 
 // CSRF token
 if (empty($_SESSION['csrf_token'])) {
@@ -795,7 +799,70 @@ $states = [
     </div>
 </div>
 
+<!-- ══ RAZORPAY PAYMENT MODAL ══ -->
+<div class="modal fade" id="rzpPayModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:420px;">
+        <div class="modal-content" style="border-radius:18px;overflow:hidden;border:none;">
+            <!-- Header -->
+            <div style="background:linear-gradient(135deg,#1a56db,#1e40af);padding:24px 28px 20px;">
+                <div style="display:flex;align-items:center;gap:12px;">
+                    <div style="width:44px;height:44px;background:rgba(255,255,255,.15);border-radius:12px;display:flex;align-items:center;justify-content:center;">
+                        <i class="fa-solid fa-shield-halved" style="color:#fff;font-size:1.2rem;"></i>
+                    </div>
+                    <div>
+                        <div style="font-weight:800;color:#fff;font-size:1.05rem;">Secure Payment</div>
+                        <div style="font-size:.75rem;color:rgba(255,255,255,.7);">Powered by Razorpay</div>
+                    </div>
+                </div>
+            </div>
+            <!-- Body -->
+            <div class="modal-body p-0">
+                <!-- Fee Summary -->
+                <div style="padding:20px 28px;background:#f8fafc;border-bottom:1px solid #e2e8f0;">
+                    <div style="display:flex;justify-content:space-between;font-size:.82rem;color:#64748b;margin-bottom:8px;">
+                        <span>Application Fee</span><span>₹93.00</span>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;font-size:.82rem;color:#64748b;margin-bottom:8px;">
+                        <span>Processing Fee</span><span>₹9.00</span>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;font-size:.82rem;color:#64748b;margin-bottom:12px;">
+                        <span>GST (18%)</span><span>₹5.00</span>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;background:#eff6ff;border-radius:10px;padding:12px 14px;">
+                        <span style="font-weight:700;color:#1e40af;font-size:.9rem;">Total Payable</span>
+                        <span style="font-weight:800;color:#1a56db;font-size:1.3rem;">₹<?= $rzpFee ?>.00</span>
+                    </div>
+                </div>
+                <!-- Info + Button -->
+                <div style="padding:20px 28px;">
+                    <div id="rzpPayStatus" style="display:none;" class="alert alert-danger py-2 small mb-3"></div>
+                    <div style="font-size:.76rem;color:#64748b;margin-bottom:16px;line-height:1.6;">
+                        <i class="fa-solid fa-circle-info me-1 text-primary"></i>
+                        After payment, your application will be submitted for review by our team. You'll receive an acknowledgment number.
+                    </div>
+                    <button id="rzpPayBtn" type="button"
+                        style="width:100%;background:linear-gradient(135deg,#1a56db,#1e40af);color:#fff;border:none;padding:14px;border-radius:12px;font-size:1rem;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:opacity .2s;">
+                        <i class="fa-solid fa-lock"></i>
+                        Pay ₹<?= $rzpFee ?>.00 Securely
+                    </button>
+                    <div style="text-align:center;font-size:.7rem;color:#94a3b8;margin-top:10px;">
+                        <i class="fa-solid fa-shield-halved me-1"></i>256-bit SSL · PCI DSS · RBI Compliant
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Pass config to JS -->
+<div id="rzpConfig"
+     data-key="<?= htmlspecialchars($rzpKeyId) ?>"
+     data-fee="<?= $rzpFee ?>"
+     data-csrf="<?= htmlspecialchars($csrfToken) ?>"
+     style="display:none;"></div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script src="assets/js/wizard.js?v=<?= time() ?>"></script>
 </body>
 </html>
