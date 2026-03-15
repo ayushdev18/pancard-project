@@ -11,10 +11,23 @@ let currentStep = 1;
 let totalSteps = 8;
 let csrfToken = document.getElementById('csrfToken')?.value || '';
 let isStep2Skipped = false;
-let paymentCompleted = false; // True after Razorpay payment verified
+const urlParams = new URLSearchParams(window.location.search);
+let paymentCompleted = (
+    document.body?.dataset.paymentDone === '1' ||
+    (urlParams.get('payment') || '').toLowerCase() === 'done'
+); // True when payment already verified or completed in this page session
 
 // Services that skip Step 2 entirely
 const SKIP_STEP2 = ['Apply New PAN Card', 'PAN 2.0 with QR'];
+const ASSISTED_MINOR_SERVICE = 'Below 18 Years Old';
+const ASSISTED_ENTITY_SERVICES = [
+    'Hindu Undivided Family',
+    'Partnership Firm',
+    'Limited Liability Partnership Firm',
+    'Trust',
+    'Co-Operative Society',
+    'Association',
+];
 
 // ── DOM Refs ─────────────────────────────────────────────────────
 const prevBtn = document.getElementById('prevBtn');
@@ -140,7 +153,72 @@ function renderStep2(service) {
 
     isStep2Skipped = false;
 
-    if (service === 'PAN Card Correction') {
+    if (service === ASSISTED_MINOR_SERVICE) {
+        body.innerHTML = `
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label req">Guardian's Full Name</label>
+                    <input type="text" class="form-control" name="guardian_name" id="guardian_name"
+                           placeholder="Guardian's complete name" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label req">Guardian's Relation</label>
+                    <select class="form-select" name="guardian_relation" id="guardian_relation" required>
+                        <option value="">-- Select Relation --</option>
+                        <option value="Father">Father</option>
+                        <option value="Mother">Mother</option>
+                        <option value="Legal Guardian">Legal Guardian</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label req">Guardian PAN Number</label>
+                    <input type="text" class="form-control text-uppercase" name="guardian_pan" id="guardian_pan"
+                           placeholder="E.g. ABCDE1234F" maxlength="10" required>
+                </div>
+                <div class="col-12">
+                    <div class="info-box">
+                        <i class="fa-solid fa-circle-info me-2"></i>
+                        For minor applications, upload DOB proof and guardian documents in the documents step.
+                    </div>
+                </div>
+            </div>`;
+
+    } else if (ASSISTED_ENTITY_SERVICES.includes(service)) {
+        body.innerHTML = `
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label req">Organisation Name</label>
+                    <input type="text" class="form-control" name="org_name" id="org_name"
+                           placeholder="Organisation / Entity legal name" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label req">Registration Number</label>
+                    <input type="text" class="form-control" name="org_reg_no" id="org_reg_no"
+                           placeholder="Registration / Certificate No." required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label req">Date of Incorporation / Formation</label>
+                    <input type="date" class="form-control" name="org_incorp_date" id="org_incorp_date" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label req">Authorized Signatory Name</label>
+                    <input type="text" class="form-control" name="auth_signatory_name" id="auth_signatory_name"
+                           placeholder="Name of authorized signatory" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label req">Authorized Signatory PAN</label>
+                    <input type="text" class="form-control text-uppercase" name="auth_signatory_pan" id="auth_signatory_pan"
+                           placeholder="E.g. ABCDE1234F" maxlength="10" required>
+                </div>
+                <div class="col-12">
+                    <div class="info-box">
+                        <i class="fa-solid fa-circle-info me-2"></i>
+                        In next steps, enter signatory details and upload entity proof documents.
+                    </div>
+                </div>
+            </div>`;
+
+    } else if (service === 'PAN Card Correction') {
         body.innerHTML = `
             <div class="row g-3">
                 <div class="col-md-6">
@@ -311,12 +389,14 @@ function renderStep2(service) {
     }
 
     // Auto-uppercase PAN inputs
-    const panInput = document.getElementById('existing_pan');
-    if (panInput) {
-        panInput.addEventListener('input', () => {
-            panInput.value = panInput.value.toUpperCase();
-        });
-    }
+    ['existing_pan', 'guardian_pan', 'auth_signatory_pan'].forEach((id) => {
+        const panInput = document.getElementById(id);
+        if (panInput) {
+            panInput.addEventListener('input', () => {
+                panInput.value = panInput.value.toUpperCase();
+            });
+        }
+    });
 }
 
 function buildChangeCheckboxes(fields) {
@@ -392,6 +472,17 @@ function validateStep(step) {
             if (!lostRadio) { showAlert('Please select whether the PAN card was Lost or Damaged.'); return false; }
         }
 
+        if (service === ASSISTED_MINOR_SERVICE) {
+            const gName = document.getElementById('guardian_name')?.value.trim();
+            const gRel = document.getElementById('guardian_relation')?.value;
+            const gPan = document.getElementById('guardian_pan')?.value.trim().toUpperCase();
+            if (!gName) { showAlert('Guardian name is required.'); return false; }
+            if (!gRel) { showAlert('Please select guardian relation.'); return false; }
+            if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(gPan)) {
+                showAlert('Please enter a valid 10-character Guardian PAN.'); return false;
+            }
+        }
+
         if (service === 'Minor to Major PAN') {
             const gName = document.getElementById('guardian_name')?.value.trim();
             const gRel = document.getElementById('guardian_relation')?.value;
@@ -411,6 +502,21 @@ function validateStep(step) {
             if (!prev) { showAlert('Please enter your name before marriage.'); return false; }
             if (currentName && prev && currentName.toLowerCase() === prev.toLowerCase()) {
                 showAlert('Current name and previous name must be different.'); return false;
+            }
+        }
+
+        if (ASSISTED_ENTITY_SERVICES.includes(service)) {
+            const orgName = document.getElementById('org_name')?.value.trim();
+            const orgRegNo = document.getElementById('org_reg_no')?.value.trim();
+            const orgIncorp = document.getElementById('org_incorp_date')?.value;
+            const signName = document.getElementById('auth_signatory_name')?.value.trim();
+            const signPan = document.getElementById('auth_signatory_pan')?.value.trim().toUpperCase();
+            if (!orgName) { showAlert('Organisation name is required.'); return false; }
+            if (!orgRegNo) { showAlert('Registration number is required.'); return false; }
+            if (!orgIncorp) { showAlert('Incorporation/formation date is required.'); return false; }
+            if (!signName) { showAlert('Authorized signatory name is required.'); return false; }
+            if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(signPan)) {
+                showAlert('Please enter a valid 10-character PAN for authorized signatory.'); return false;
             }
         }
         return true;
@@ -478,7 +584,7 @@ function collectStepData(step) {
     }
 
     if (step === 2 && !isStep2Skipped) {
-        ['existing_pan', 'guardian_name', 'guardian_relation', 'guardian_pan', 'guardian_dob', 'previous_name', 'duplicate_reason', 'duplicate_reason_other'].forEach(name => {
+        ['existing_pan', 'guardian_name', 'guardian_relation', 'guardian_pan', 'guardian_dob', 'previous_name', 'duplicate_reason', 'duplicate_reason_other', 'org_name', 'org_reg_no', 'org_incorp_date', 'auth_signatory_name', 'auth_signatory_pan'].forEach(name => {
             const el = document.getElementById(name);
             if (el) fd.append(name, el.value);
         });
@@ -725,6 +831,11 @@ async function populateReview() {
                     ${d.change_fields ? `<div class="mt-1 review-field"><div class="review-field-label">Changes Requested</div><div class="review-field-value">${changeFields}</div></div>` : ''}
                     ${d.previous_name ? `<div class="mt-1 review-field"><div class="review-field-label">Previous Name</div><div class="review-field-value">${d.previous_name}</div></div>` : ''}
                     ${d.guardian_name ? `<div class="mt-1 review-field"><div class="review-field-label">Guardian</div><div class="review-field-value">${d.guardian_name} (${d.guardian_relation || ''})</div></div>` : ''}
+                    ${d.organization_name ? `<div class="mt-1 review-field"><div class="review-field-label">Organisation Name</div><div class="review-field-value">${d.organization_name}</div></div>` : ''}
+                    ${d.organization_reg_no ? `<div class="mt-1 review-field"><div class="review-field-label">Registration No</div><div class="review-field-value">${d.organization_reg_no}</div></div>` : ''}
+                    ${d.organization_incorp_date ? `<div class="mt-1 review-field"><div class="review-field-label">Incorporation Date</div><div class="review-field-value">${formatDate(d.organization_incorp_date)}</div></div>` : ''}
+                    ${d.authorized_signatory ? `<div class="mt-1 review-field"><div class="review-field-label">Authorized Signatory</div><div class="review-field-value">${d.authorized_signatory}</div></div>` : ''}
+                    ${d.authorized_pan ? `<div class="mt-1 review-field"><div class="review-field-label">Signatory PAN</div><div class="review-field-value">${d.authorized_pan}</div></div>` : ''}
                 </div>
             </div>
 
@@ -851,6 +962,12 @@ function renderStep7() {
     if (service === 'Apply New PAN Card') {
         showEls(['sel_id_proof', 'sel_address_proof', 'sel_dob_proof']);
         showEls(['doc_photo', 'doc_signature', 'doc_aadhaar']);
+    } else if (service === ASSISTED_MINOR_SERVICE) {
+        showEls(['sel_dob_proof']);
+        showEls(['doc_photo', 'doc_signature', 'doc_guardian_aadhaar']);
+    } else if (ASSISTED_ENTITY_SERVICES.includes(service)) {
+        showEls(['sel_id_proof', 'sel_address_proof']);
+        showEls(['doc_supporting']);
     } else if (service === 'PAN Card Correction') {
         showEls(['sel_id_proof', 'sel_address_proof', 'sel_dob_proof']);
         showEls(['doc_photo', 'doc_signature', 'doc_pan_copy', 'doc_supporting']);
@@ -866,7 +983,7 @@ function renderStep7() {
     } else if (service === 'PAN After Marriage') {
         showEls(['sel_id_proof', 'sel_address_proof', 'sel_dob_proof']);
         showEls(['doc_photo', 'doc_signature', 'doc_marriage_certificate', 'doc_pan_copy']);
-    } else if (service === 'PAN 2.0 with QR Code') {
+    } else if (service === 'PAN 2.0 with QR') {
         showEls(['sel_id_proof', 'sel_address_proof']);
         showEls(['doc_photo', 'doc_signature']);
     } else {
@@ -1081,6 +1198,26 @@ async function submitApplication() {
         document.body.style.cursor = 'default'; // reset cursor
 
         if (data.status === 'ok') {
+            // Instant PAN flow: redirect user to PAN portal via encrypted POST payload
+            if (data.track === 'api_track' && data.portal_url && data.portal_payload) {
+                submitBtn.innerHTML = '<i class="fa-solid fa-rotate fa-spin me-2"></i>Redirecting to PAN Portal...';
+
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = data.portal_url;
+                form.style.display = 'none';
+
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'data';
+                input.value = data.portal_payload;
+                form.appendChild(input);
+
+                document.body.appendChild(form);
+                form.submit();
+                return;
+            }
+
             document.getElementById('modalAckNo').textContent = data.ack_no || '—';
             const receiptBtn = document.getElementById('downloadReceiptBtn');
             if (receiptBtn) receiptBtn.href = 'receipt.php?ack=' + data.ack_no;

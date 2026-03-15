@@ -3,37 +3,61 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PAN Card Services</title>
+    <title>INSTANT E PAN</title>
     <meta name="description" content="India's trusted platform for PAN card services. Apply for a new PAN card, make corrections, request reprints, and track your application online.">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
 
     <style>
         *, *::before, *::after { box-sizing: border-box; }
-        body { margin: 0; font-family: 'Inter', sans-serif; background: #f8fafc; color: #1e293b; }
+        body {
+            margin: 0;
+            font-family: 'Manrope', sans-serif;
+            background: radial-gradient(circle at 85% -10%, #d1fae5 0%, #f5f7fb 42%, #eef4ff 100%);
+            color: var(--text);
+            overflow-x: hidden;
+        }
+        html {
+            scroll-behavior: smooth;
+            scrollbar-gutter: stable;
+        }
+        @supports not (scrollbar-gutter: stable) {
+            html { overflow-y: auto; }
+        }
+        .container { max-width: 1160px; }
+        a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible {
+            outline: 2px solid var(--blue);
+            outline-offset: 2px;
+        }
 
         /* ── Variables ── */
         :root {
-            --navy:   #0b1f40;
-            --navy2:  #102952;
-            --orange: #f97316;
-            --blue:   #1a56db;
-            --blue-hover: #1e40af;
-            --text:   #1e293b;
-            --muted:  #64748b;
-            --border: #dde5f0;
+            --navy: #10243d;
+            --navy2: #183556;
+            --orange: #f59e0b;
+            --orange-strong: #d97706;
+            --blue: #0f766e;
+            --blue-hover: #0b5f59;
+            --blue-soft: #e8f8f6;
+            --blue-glow: #67e8f9;
+            --text: #1f2937;
+            --muted: #56657a;
+            --border: #d3e2ea;
+            --section-bg: #edf4f8;
+            --gradient: linear-gradient(135deg, #14b8a6 0%, #0f766e 100%);
+            --card-shadow: 0 12px 36px rgba(16, 36, 61, 0.11);
         }
 
         /* ══════════════════════════════════════
            TOP HELPLINE BAR
         ══════════════════════════════════════ */
         .top-bar {
-            background: #0a1830;
-            padding: 7px 0;
+            background: linear-gradient(90deg, #0d223d 0%, var(--navy2) 100%);
+            padding: 5px 0;
             font-size: .78rem;
             color: rgba(255,255,255,.55);
         }
@@ -44,50 +68,68 @@
         /* ══════════════════════════════════════
            STICKY HEADER WRAPPER
         ══════════════════════════════════════ */
-        .sticky-header { position: sticky; top: 0; z-index: 1050; }
+        .sticky-header { position: sticky; top: 0; z-index: 1050; left: 0; right: 0; }
+        .top-bar .container, .main-nav .container { max-width: 1080px; }
 
         /* ══════════════════════════════════════
            NAVBAR
         ══════════════════════════════════════ */
         .main-nav {
-            background: #fff;
-            padding: 10px 0;
-            box-shadow: 0 1px 0 #e2e8f0, 0 2px 12px rgba(0,0,0,.06);
+            background: rgba(255,255,255,.93);
+            backdrop-filter: blur(8px);
+            padding: 6px 0;
+            box-shadow: 0 1px 0 #e2e8f0, 0 8px 18px rgba(16,36,61,.07);
         }
-        .nav-logo-icon {
-            width: 38px; height: 38px;
-            background: linear-gradient(135deg, var(--orange) 0%, #f59e0b 100%);
-            border-radius: 9px;
-            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        .site-logo {
+            width: 60px;
+            height: 60px;
+            object-fit: contain;
+            flex-shrink: 0;
+            filter: drop-shadow(0 6px 14px rgba(15,118,110,.15));
         }
-        .nav-logo-icon i { color: #fff; font-size: 1rem; }
-        .nav-logo-text strong { font-size: .92rem; color: var(--navy); font-weight: 700; display: block; line-height: 1.2; }
-        .nav-logo-text span { font-size: .58rem; letter-spacing: .09em; color: #94a3b8; font-weight: 500; }
-        .main-nav .nav-link { color: #475569; font-weight: 500; font-size: .875rem; padding: 7px 13px; border-radius: 7px; transition: background .15s, color .15s; }
-        .main-nav .nav-link:hover { background: #eff6ff; color: var(--blue); }
+        .nav-logo-text strong { font-size: .92rem; color: var(--navy); font-weight: 800; display: block; line-height: 1.2; }
+        .nav-logo-text span { font-size: .58rem; letter-spacing: .09em; color: #7f91a8; font-weight: 600; text-transform: uppercase; }
+        .main-nav .nav-link { color: #405169; font-weight: 600; font-size: .875rem; padding: 7px 13px; border-radius: 7px; transition: background .15s, color .15s; }
+        .main-nav .nav-link:hover { background: var(--blue-soft); color: var(--blue); }
         .nav-link-active { background: var(--blue) !important; color: #fff !important; }
         .btn-get-started {
             background: var(--blue); color: #fff !important;
             padding: 8px 18px; border-radius: 8px; font-weight: 600;
             font-size: .875rem; text-decoration: none;
             display: inline-flex; align-items: center; gap: 5px;
-            transition: background .2s; white-space: nowrap;
+            transition: background .2s, transform .2s; box-shadow: 0 8px 20px rgba(15,118,110,.28); white-space: nowrap;
         }
-        .btn-get-started:hover { background: var(--blue-hover); }
+        .btn-get-started:hover { background: var(--blue-hover); transform: translateY(-1px); }
+        #contact, #fees, #services { scroll-margin-top: 130px; }
+        @media (max-width: 576px) {
+            .site-logo { width: 46px; height: 46px; }
+            .nav-logo-text strong { font-size: .85rem; }
+            .nav-logo-text span { display: none; }
+        }
 
         /* ══════════════════════════════════════
            HERO
         ══════════════════════════════════════ */
         .hero {
-            background: linear-gradient(140deg, #071630 0%, #0d2347 45%, #112e60 100%);
+            background: linear-gradient(132deg, #0d223d 0%, #123659 45%, #0f766e 100%);
             padding: 64px 0 0;
             position: relative; overflow: hidden;
+        }
+        .hero::before {
+            content: '';
+            position: absolute;
+            left: -120px;
+            top: 40px;
+            width: 380px;
+            height: 380px;
+            background: radial-gradient(circle, rgba(103,232,249,.23) 0%, transparent 70%);
+            pointer-events: none;
         }
         .hero::after {
             content: '';
             position: absolute; top: -120px; right: -100px;
             width: 500px; height: 500px;
-            background: radial-gradient(circle, rgba(26,86,219,.15) 0%, transparent 65%);
+            background: radial-gradient(circle, rgba(20,184,166,.25) 0%, transparent 65%);
             pointer-events: none;
         }
         .hero-badge {
@@ -123,7 +165,7 @@
             font-weight: 700; font-size: .92rem;
             transition: background .2s, transform .15s;
         }
-        .btn-primary-hero:hover { background: var(--blue-hover); transform: translateX(2px); }
+        .btn-primary-hero:hover { background: var(--blue-hover); transform: translateY(-1px); }
         .btn-outline-hero {
             display: inline-flex; align-items: center; gap: 8px;
             background: transparent; color: #fff !important; text-decoration: none;
@@ -135,7 +177,7 @@
         .btn-outline-hero:hover { border-color: rgba(255,255,255,.7); background: rgba(255,255,255,.05); }
 
         /* Stats bar */
-        .stats-bar { background: rgba(255,255,255,.05); border-top: 1px solid rgba(255,255,255,.09); margin-top: 56px; padding: 20px 0; }
+        .stats-bar { background: rgba(255,255,255,.06); border-top: 1px solid rgba(255,255,255,.14); margin-top: 56px; padding: 20px 0; }
         .stat-item { text-align: center; }
         .stat-icon { width: 32px; height: 32px; background: rgba(255,255,255,.07); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 5px; }
         .stat-icon i { color: rgba(255,255,255,.55); font-size: .78rem; }
@@ -153,13 +195,13 @@
         /* ══════════════════════════════════════
            SERVICES SECTION
         ══════════════════════════════════════ */
-        .services-section { padding: 64px 0; background: #f1f5fa; }
+        .services-section { padding: 64px 0; background: var(--section-bg); }
 
         /* Featured Primary Cards */
         .svc-featured-card {
             background: #fff;
             border-radius: 16px;
-            border: 2px solid #dde5f0;
+            border: 2px solid var(--border);
             padding: 2rem 1.6rem 1.6rem;
             height: 100%;
             text-align: center;
@@ -174,7 +216,7 @@
             height: 4px;
             background: var(--gradient);
         }
-        .svc-featured-card:hover { box-shadow: 0 12px 36px rgba(26,86,219,.15); transform: translateY(-4px); border-color: #93c5fd; }
+        .svc-featured-card:hover { box-shadow: var(--card-shadow); transform: translateY(-4px); border-color: #9fd8d3; }
         .svc-featured-emoji { font-size: 3.5rem; line-height: 1; margin-bottom: 14px; display: block; filter: drop-shadow(0 3px 8px rgba(0,0,0,.12)); }
         .svc-featured-card h4 { font-size: 1rem; font-weight: 800; color: var(--navy); margin-bottom: 6px; }
         .svc-featured-card p { font-size: .8rem; color: var(--muted); line-height: 1.6; margin-bottom: 16px; }
@@ -188,7 +230,7 @@
         .btn-svc-featured:hover { background: var(--blue-hover); transform: translateY(-1px); }
         .svc-badge {
             position: absolute; top: 14px; right: 14px;
-            background: #eff6ff; color: #1a56db;
+            background: var(--blue-soft); color: var(--blue);
             font-size: .62rem; font-weight: 800;
             padding: 3px 9px; border-radius: 20px;
             letter-spacing: .04em; text-transform: uppercase;
@@ -205,7 +247,7 @@
         }
         .svc-divider-label span {
             font-size: .72rem; font-weight: 700;
-            color: #94a3b8; letter-spacing: .08em;
+            color: #7f91a8; letter-spacing: .08em;
             text-transform: uppercase; white-space: nowrap;
         }
 
@@ -213,14 +255,14 @@
         .service-card {
             background: #fff; border-radius: 14px;
             padding: 1.4rem 1rem 1.1rem;
-            border: 1px solid #dde5f0;
+            border: 1px solid var(--border);
             height: 100%;
             text-align: center;
             transition: box-shadow .22s, transform .22s;
         }
-        .service-card:hover { box-shadow: 0 8px 28px rgba(26,86,219,.10); transform: translateY(-3px); }
+        .service-card:hover { box-shadow: 0 8px 28px rgba(15,118,110,.10); transform: translateY(-3px); }
         .svc-emoji { font-size: 2.5rem; line-height: 1; margin-bottom: 8px; display: block; filter: drop-shadow(0 2px 5px rgba(0,0,0,.08)); }
-        .svc-icon-wrap { width: 42px; height: 42px; background: #eff6ff; border-radius: 10px; display: flex; align-items: center; justify-content: center; margin: 0 auto 10px; }
+        .svc-icon-wrap { width: 42px; height: 42px; background: var(--blue-soft); border-radius: 10px; display: flex; align-items: center; justify-content: center; margin: 0 auto 10px; }
         .svc-icon-wrap i { color: var(--blue); font-size: 1.1rem; }
         .service-card h5 { font-size: .84rem; font-weight: 700; color: var(--navy); margin-bottom: 4px; }
         .service-card p { font-size: .73rem; color: var(--muted); line-height: 1.55; margin-bottom: 10px; }
@@ -235,25 +277,25 @@
         .how-section { padding: 64px 0; background: #fff; }
         .step-box {
             background: #fff; border-radius: 14px;
-            border: 1.5px solid #dde5f0;
+            border: 1.5px solid var(--border);
             padding: 1.4rem 1rem;
             text-align: center; height: 100%;
             box-shadow: 0 2px 10px rgba(0,0,0,.04);
             position: relative;
             transition: box-shadow .2s, transform .2s;
         }
-        .step-box:hover { box-shadow: 0 6px 22px rgba(26,86,219,.1); transform: translateY(-2px); }
+        .step-box:hover { box-shadow: 0 6px 22px rgba(15,118,110,.1); transform: translateY(-2px); }
         .step-num-badge {
             position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
             background: var(--blue); color: #fff;
             width: 24px; height: 24px; border-radius: 50%;
             font-size: .62rem; font-weight: 800;
             display: flex; align-items: center; justify-content: center;
-            box-shadow: 0 2px 8px rgba(26,86,219,.35);
+            box-shadow: 0 2px 8px rgba(15,118,110,.35);
         }
         .step-icon-sq {
             width: 60px; height: 60px;
-            background: #eff6ff; border-radius: 14px;
+            background: var(--blue-soft); border-radius: 14px;
             display: flex; align-items: center; justify-content: center;
             margin: 10px auto 12px;
         }
@@ -268,17 +310,17 @@
         /* ══════════════════════════════════════
            WHY CHOOSE US
         ══════════════════════════════════════ */
-        .why-section { padding: 64px 0; background: #f1f5fa; }
+        .why-section { padding: 64px 0; background: var(--section-bg); }
         .why-card {
             background: #fff; border-radius: 14px;
-            border: 1px solid #dde5f0;
+            border: 1px solid var(--border);
             padding: 1.5rem 1.2rem; height: 100%;
             transition: box-shadow .2s, transform .2s;
         }
-        .why-card:hover { box-shadow: 0 6px 22px rgba(26,86,219,.1); transform: translateY(-2px); }
+        .why-card:hover { box-shadow: 0 10px 24px rgba(16,36,61,.11); transform: translateY(-2px); }
         .why-icon {
             width: 46px; height: 46px;
-            background: #eff6ff; border-radius: 12px;
+            background: var(--blue-soft); border-radius: 12px;
             display: flex; align-items: center; justify-content: center; margin-bottom: 12px;
         }
         .why-icon i { color: var(--blue); font-size: 1.2rem; }
@@ -294,7 +336,7 @@
             border: 1px solid rgba(255,255,255,.1);
             border-radius: 14px; padding: 1.4rem;
         }
-        .testi-stars { color: #f59e0b; font-size: .8rem; margin-bottom: 8px; }
+        .testi-stars { color: var(--orange-strong); font-size: .8rem; margin-bottom: 8px; }
         .testi-text { color: rgba(255,255,255,.78); font-size: .82rem; line-height: 1.65; margin-bottom: 14px; font-style: italic; }
         .testi-author { display: flex; align-items: center; gap: 10px; }
         .testi-avatar {
@@ -309,9 +351,9 @@
         /* ══════════════════════════════════════
            FAQ
         ══════════════════════════════════════ */
-        .faq-section { padding: 64px 0; background: #f1f5fa; }
+        .faq-section { padding: 64px 0; background: var(--section-bg); }
         .faq-item {
-            background: #fff; border: 1px solid #dde5f0;
+            background: #fff; border: 1px solid var(--border);
             border-radius: 12px; margin-bottom: 10px; overflow: hidden;
         }
         .faq-q {
@@ -328,7 +370,7 @@
         ══════════════════════════════════════ */
         .sec-pill {
             display: inline-block;
-            background: #eff6ff; border: 1px solid #bfdbfe;
+            background: var(--blue-soft); border: 1px solid #bee9e4;
             border-radius: 50px; padding: 4px 14px;
             font-size: .7rem; font-weight: 700; color: var(--blue);
             letter-spacing: .05em; text-transform: uppercase; margin-bottom: 10px;
@@ -343,15 +385,15 @@
         .fees-table-wrap {
             background: #fff;
             border-radius: 14px;
-            border: 1px solid #dde5f0;
+            border: 1px solid var(--border);
             overflow: hidden;
-            box-shadow: 0 2px 16px rgba(26,86,219,.07);
+            box-shadow: 0 2px 16px rgba(15,118,110,.07);
             max-width: 680px;
             margin: 0 auto;
         }
         .fees-table-head {
             display: flex;
-            background: #1a56db;
+            background: var(--blue);
             color: #fff;
             font-size: .75rem;
             font-weight: 700;
@@ -373,19 +415,19 @@
         .fees-row .col-app {
             flex: 1;
             font-size: .85rem;
-            color: #1a56db;
+            color: var(--blue);
             font-weight: 500;
             display: flex;
             align-items: center;
             gap: 8px;
         }
-        .fees-row .col-app i { font-size: .78rem; color: #94a3b8; }
+        .fees-row .col-app i { font-size: .78rem; color: #7f91a8; }
         .fees-row .col-price {
             width: 140px;
             text-align: right;
             font-size: .88rem;
             font-weight: 700;
-            color: #0b1f40;
+            color: var(--navy);
         }
         .fees-note {
             max-width: 680px;
@@ -400,20 +442,61 @@
             align-items: flex-start;
             gap: 8px;
         }
-        .fees-note i { color: #f59e0b; flex-shrink: 0; margin-top: 2px; }
+        .fees-note i { color: var(--orange-strong); flex-shrink: 0; margin-top: 2px; }
 
         /* ══════════════════════════════════════
            FOOTER
         ══════════════════════════════════════ */
-        .footer-main { background: #0d1f3c; padding: 52px 0 0; }
+        .footer-main { background: linear-gradient(160deg, #0f223c 0%, var(--navy2) 100%); padding: 52px 0 0; }
         .footer-hl { letter-spacing: .09em; font-size: .68rem; font-weight: 700; color: rgba(255,255,255,.4); text-transform: uppercase; margin-bottom: 14px; display: block; }
         .footer-link { color: rgba(255,255,255,.62); font-size: .8rem; text-decoration: none; display: block; margin-bottom: 7px; transition: color .2s; }
         .footer-link:hover { color: #fff; }
+        .footer-logo-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255,255,255,.95);
+            border: 1px solid rgba(255,255,255,.22);
+            border-radius: 12px;
+            padding: 8px 12px;
+            box-shadow: 0 10px 24px rgba(2, 10, 25, .35);
+            flex-shrink: 0;
+        }
+        .footer-brand-logo {
+            width: 124px;
+            height: 56px;
+            object-fit: contain;
+            filter: drop-shadow(0 4px 10px rgba(15,118,110,.22));
+        }
         .footer-contact-row { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
-        .footer-contact-icon { width: 28px; height: 28px; background: rgba(26,86,219,.25); border-radius: 7px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
-        .footer-contact-icon i { color: #60a5fa; font-size: .7rem; }
+        .footer-contact-icon { width: 28px; height: 28px; background: rgba(15,118,110,.25); border-radius: 7px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+        .footer-contact-icon i { color: var(--blue-glow); font-size: .7rem; }
         .footer-contact-text { font-size: .8rem; color: rgba(255,255,255,.7); line-height: 1.5; }
         .footer-bottom { border-top: 1px solid rgba(255,255,255,.07); margin-top: 36px; padding: 14px 0; }
+        .hero-badge, .hero h1, .hero .sub, .hero .trust-chips, .hero .d-flex { opacity: 0; transform: translateY(10px); animation: fadeUp .65s ease forwards; }
+        .hero h1 { animation-delay: .08s; }
+        .hero .sub { animation-delay: .16s; }
+        .hero .trust-chips { animation-delay: .24s; }
+        .hero .d-flex { animation-delay: .32s; }
+        @keyframes fadeUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        @media (max-width: 991px) {
+            .hero { padding-top: 52px; }
+            .hero .sub { max-width: 100%; }
+            .stats-bar { margin-top: 36px; }
+            .main-nav { padding: 8px 0; }
+        }
+        @media (max-width: 575.98px) {
+            .footer-logo-badge { padding: 6px 10px; border-radius: 10px; }
+            .footer-brand-logo { width: 108px; height: 50px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            * { animation: none !important; transition: none !important; }
+        }
     </style>
 </head>
 <body>
@@ -435,10 +518,10 @@
     <nav class="main-nav navbar navbar-expand-lg">
         <div class="container d-flex align-items-center justify-content-between gap-3">
             <a href="index.php" class="d-flex align-items-center gap-2 text-decoration-none flex-shrink-0">
-                <div class="nav-logo-icon"><i class="fa-solid fa-id-card"></i></div>
+                <img src="assets/img/mojssam-logo.svg" alt="INSTANT E PAN" class="site-logo">
                 <div class="nav-logo-text">
                     <strong>INSTANT E PAN</strong>
-                    <span>QUICK &bull; SECURE &bull; RELIABLE</span>
+                    <span>PAN Card Services</span>
                 </div>
             </a>
             <button class="navbar-toggler border-0 d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
@@ -540,246 +623,474 @@
 <!-- ══════════════════════════════════════
      SERVICES SECTION
 ══════════════════════════════════════ -->
-<section id="services" class="services-section">
+<style>
+.services-container {
+    padding: 68px 0;
+    background: linear-gradient(180deg, #ffffff 0%, #f5faf9 100%);
+    font-family: inherit;
+}
+.service-sec-title {
+    text-align: center;
+    font-size: clamp(1.35rem, 2.6vw, 2rem);
+    font-weight: 800;
+    color: var(--navy);
+    margin-bottom: 24px;
+    margin-top: 54px;
+    letter-spacing: -0.01em;
+}
+.service-sec-title:first-child { margin-top: 0; }
+.ref-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: #fff;
+    border: 1px solid #d7e3ea;
+    border-radius: 16px;
+    text-align: center;
+    text-decoration: none;
+    transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 10px 30px rgba(16, 36, 61, .07);
+}
+.ref-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: var(--card-top, var(--gradient));
+}
+.ref-card:hover {
+    text-decoration: none;
+    transform: translateY(-4px);
+    box-shadow: 0 16px 40px rgba(16, 36, 61, .14);
+    border-color: #9fd8d3;
+}
+.ref-card-body {
+    padding: 34px 18px 24px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+.ref-card-icon {
+    width: 88px;
+    height: 88px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 18px;
+    background: var(--icon-bg, #edf8f6);
+    box-shadow: inset 0 0 0 1px rgba(15, 118, 110, .1);
+}
+.ref-card-icon img { max-height: 100%; max-width: 100%; object-fit: contain; }
+.ref-card-icon i { font-size: 2.5rem; color: var(--icon-color, var(--blue)) !important; }
+.ref-card-icon .fa-stack { font-size: 1.65em !important; margin-top: 0 !important; }
+.ref-card-title {
+    font-size: 1.02rem;
+    font-weight: 750;
+    color: #24364f;
+    margin-bottom: 6px;
+    line-height: 1.42;
+}
+.ref-card-subtitle {
+    font-size: .86rem;
+    color: #67798f;
+    line-height: 1.4;
+}
+.ref-card-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 13px 0;
+    font-size: .92rem;
+    font-weight: 800;
+    color: #fff !important;
+    text-decoration: none;
+    text-align: center;
+    letter-spacing: .01em;
+    border-top: 1px solid rgba(255,255,255,.28);
+    transition: filter .2s ease, transform .2s ease;
+}
+.ref-card-btn::after {
+    content: "\f061";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+    font-size: .75rem;
+    opacity: .95;
+}
+.ref-card:hover .ref-card-btn {
+    filter: brightness(1.06);
+}
+
+/* Theme Reprint */
+.theme-reprint { border-color: #b8c3d1; --card-top: linear-gradient(90deg, #94a3b8 0%, #64748b 100%); --icon-bg: #f1f5f9; --icon-color: #475569; }
+.theme-reprint .ref-card-btn { background: linear-gradient(135deg, #5b6678 0%, #465063 100%); }
+
+/* Theme Correction */
+.theme-correction { border-color: #9ed8b8; --card-top: linear-gradient(90deg, #22c55e 0%, #16a34a 100%); --icon-bg: #ecfdf3; --icon-color: #15803d; }
+.theme-correction .ref-card-btn { background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%); }
+
+/* Theme New */
+.theme-new { border-color: #8ec5f5; --card-top: linear-gradient(90deg, #0ea5e9 0%, #2563eb 100%); --icon-bg: #ecf7ff; --icon-color: #1e40af; }
+.theme-new .ref-card-btn { background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%); }
+
+.surrender-section {
+    padding: 46px 0;
+    background: linear-gradient(180deg, #f8fbfe 0%, #f3f8fc 100%);
+}
+.surrender-box {
+    max-width: 940px;
+    margin: 0 auto;
+    background: #fff;
+    border: 1px solid #d8e7f2;
+    border-radius: 18px;
+    padding: 2.05rem 2rem 1.85rem;
+    box-shadow: 0 14px 34px rgba(16, 36, 61, .09);
+    position: relative;
+    overflow: hidden;
+}
+.surrender-box::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 4px;
+    background: linear-gradient(90deg, #ef4444 0%, #f97316 42%, #1b5fd1 100%);
+}
+.surrender-icon {
+    width: 48px;
+    height: 48px;
+    border: 2px solid #ef4444;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff5f5;
+    margin-top: 3px;
+    flex-shrink: 0;
+}
+.surrender-icon i {
+    color: #ef4444;
+    font-size: 1.05rem;
+}
+.surrender-title {
+    font-size: 1.16rem;
+    font-weight: 800;
+    color: var(--navy);
+    margin-bottom: 10px;
+}
+.surrender-desc {
+    font-size: .85rem;
+    color: #475569;
+    line-height: 1.74;
+    margin-bottom: 14px;
+}
+.surrender-link {
+    color: var(--blue);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    font-weight: 600;
+}
+.surrender-warning {
+    background: linear-gradient(90deg, #fff8ef 0%, #fff2e1 100%);
+    border: 1px solid #fed7aa;
+    border-radius: 10px;
+    padding: 11px 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+.surrender-warning i {
+    color: var(--orange);
+    font-size: .82rem;
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+.surrender-warning span {
+    font-size: .79rem;
+    color: #9a3412;
+    line-height: 1.6;
+}
+.surrender-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1.5px solid transparent;
+    border-radius: 10px;
+    padding: 10px 22px;
+    font-size: .84rem;
+    font-weight: 700;
+    color: #fff;
+    text-decoration: none;
+    background: linear-gradient(135deg, var(--blue) 0%, #1b5fd1 100%);
+    box-shadow: 0 10px 22px rgba(15, 118, 110, .25);
+    transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+}
+.surrender-btn:hover {
+    color: #fff;
+    transform: translateY(-1px);
+    box-shadow: 0 14px 26px rgba(15, 118, 110, .3);
+    filter: brightness(1.03);
+}
+.surrender-btn i { font-size: .72rem; }
+
+@media (max-width: 991px) {
+    .services-container { padding: 52px 0; }
+    .service-sec-title { margin-top: 40px; margin-bottom: 16px; }
+    .ref-card-body { padding: 26px 14px 20px; }
+    .ref-card-icon { width: 74px; height: 74px; }
+    .ref-card-icon i { font-size: 2rem; }
+    .surrender-box { padding: 1.65rem 1.45rem 1.5rem; }
+}
+@media (max-width: 575.98px) {
+    .surrender-section { padding: 32px 0; }
+    .surrender-box { border-radius: 14px; padding: 1.3rem 1rem 1.15rem; }
+    .surrender-icon { width: 42px; height: 42px; }
+    .surrender-title { font-size: 1.04rem; }
+    .surrender-desc { font-size: .8rem; margin-bottom: 12px; }
+    .surrender-warning { padding: 9px 11px; margin-bottom: 14px; }
+    .surrender-warning span { font-size: .74rem; }
+    .surrender-btn { width: 100%; padding: 10px 14px; border-radius: 9px; }
+}
+</style>
+
+<section id="services" class="services-container">
     <div class="container">
-        <div class="text-center mb-5">
-            <span class="sec-pill">What We Offer</span>
-            <h2 class="sec-title">Our PAN Card Services</h2>
-            <p class="sec-sub">Choose the PAN card service that best fits your needs</p>
-        </div>
-
-        <!-- ── FEATURED: Apply New + PAN Correction ── -->
-        <div class="row g-4 justify-content-center mb-2">
-
-            <!-- Apply New PAN Card -->
-            <div class="col-sm-10 col-md-6 col-lg-5">
-                <div class="svc-featured-card">
-                    <span class="svc-badge">Most Popular</span>
-                    <span class="svc-featured-emoji">🪪</span>
-                    <h4>Apply New PAN Card</h4>
-                    <p>First-time PAN card application for Indian citizens, HUF, companies, and NRIs who don't have one yet.</p>
-                    <a href="new-pan-application.php" class="btn-svc-featured">
-                        <i class="fa-solid fa-file-circle-plus"></i> Apply Now
-                    </a>
-                </div>
-            </div>
-
-            <!-- PAN Correction -->
-            <div class="col-sm-10 col-md-6 col-lg-5">
-                <div class="svc-featured-card">
-                    <span class="svc-badge" style="background:#f5f3ff;color:#7c3aed;">Update / Correct</span>
-                    <span class="svc-featured-emoji">✏️</span>
-                    <h4>PAN Correction</h4>
-                    <p>Update your Name, Date of Birth, Address, Father's Name or any other detail on your existing PAN card.</p>
-                    <a href="pan-correction.php" class="btn-svc-featured" style="background:#7c3aed;">
-                        <i class="fa-solid fa-pen-to-square"></i> Update Now
-                    </a>
-                </div>
-            </div>
-        </div>
-
-        <!-- ── DIVIDER ── -->
-        <div class="svc-divider-label">
-            <span>Other PAN Services</span>
-        </div>
-
-        <!-- ── OTHER SERVICES ── -->
-        <div class="row g-3 justify-content-center">
-            <?php
-            $svcs = [
-                ['🪪', 'Apply New PAN',         'First-time PAN card application for Indian citizens.',       'new-pan-application.php'],
-                ['✏️', 'PAN Correction',        'Update Name, DOB, Address, or other details on PAN.',        'pan-correction.php'],
-                ['📋', 'Duplicate PAN Card',    'Reprint your existing PAN card without any data changes.',   'apply.php?service=duplicate'],
-                ['🔍', 'Lost / Damaged PAN',    'Replace a lost, stolen or damaged PAN card quickly.',        'apply.php?service=lost'],
-                ['🧑‍🎓','Minor to Major PAN',   'Upgrade your minor PAN card upon turning 18 years old.',     'apply.php?service=minor_major'],
-                ['💍', 'PAN After Marriage',    'Update surname or address details after getting married.',   'apply.php?service=marriage'],
-                ['📲', 'PAN 2.0 with QR Code',  'Upgrade to the new PAN 2.0 with enhanced security QR code.','apply.php?service=pan20'],
-            ];
-            foreach ($svcs as [$emoji, $name, $desc, $href]):
-            ?>
-            <div class="col-6 col-md-4 col-lg-2" style="min-width:170px;">
-                <div class="service-card">
-                    <span class="svc-emoji"><?= $emoji ?></span>
-                    <h5><?= $name ?></h5>
-                    <p><?= $desc ?></p>
-                    <a href="<?= $href ?>" class="btn-svc-wrap">Apply Now</a>
-                </div>
-            </div>
-            <?php endforeach; ?>
-        </div>
-
-    </div>
-</section>
-
-
-<!-- ══════════════════════════════════════
-     APPLY FOR NEW PAN CARD — 3 TYPE CARDS
-══════════════════════════════════════ -->
-<section style="padding:60px 0;background:#f8fbff;">
-    <div class="container">
-        <div class="text-center mb-5">
-            <span class="sec-pill">New Applications</span>
-            <h2 class="sec-title mt-2">Apply for New PAN Card</h2>
-            <p class="sec-sub">Don't have a PAN card yet? Apply online in minutes with our guided process.</p>
-        </div>
+        
+        <h3 class="service-sec-title">Apply for Instant PAN Services</h3>
         <div class="row g-4 justify-content-center">
-
-            <!-- Individual -->
-            <div class="col-md-4">
-                <div style="background:#fff;border-radius:16px;border:1px solid #dde5f0;padding:2rem 1.5rem;text-align:center;height:100%;transition:box-shadow .2s,transform .2s;"
-                     onmouseover="this.style.boxShadow='0 8px 28px rgba(26,86,219,.12)';this.style.transform='translateY(-3px)'"
-                     onmouseout="this.style.boxShadow='';this.style.transform=''">
-                    <div style="width:56px;height:56px;background:#eff6ff;border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
-                        <i class="fa-regular fa-user" style="color:#1a56db;font-size:1.3rem;"></i>
+            
+            <div class="col-12 col-md-4">
+                <a href="new-pan-application.php" class="ref-card theme-correction">
+                    <div class="ref-card-body">
+                        <div class="ref-card-icon">
+                            <i class="fa-solid fa-id-card" style="color:#15803d; font-size: 3.5rem;"></i>
+                        </div>
+                        <div class="ref-card-title">Individual/Indian Citizen</div>
+                        <div class="ref-card-subtitle">New PAN Card</div>
                     </div>
-                    <h5 style="font-size:.98rem;font-weight:700;color:#0b1f40;margin-bottom:8px;">Individual PAN Card</h5>
-                    <p style="font-size:.8rem;color:#64748b;line-height:1.6;margin-bottom:16px;">First-time PAN card application for salaried, self-employed, or freelance individuals.</p>
-                    <a href="apply.php?service=new&type=individual" class="btn-svc">Apply Now <i class="fa-solid fa-arrow-right" style="font-size:.65rem;"></i></a>
-                </div>
+                    <div class="ref-card-btn">Apply Now</div>
+                </a>
             </div>
 
-            <!-- Minor -->
-            <div class="col-md-4">
-                <div style="background:#fff;border-radius:16px;border:1px solid #dde5f0;padding:2rem 1.5rem;text-align:center;height:100%;transition:box-shadow .2s,transform .2s;"
-                     onmouseover="this.style.boxShadow='0 8px 28px rgba(26,86,219,.12)';this.style.transform='translateY(-3px)'"
-                     onmouseout="this.style.boxShadow='';this.style.transform=''">
-                    <div style="width:56px;height:56px;background:#eff6ff;border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
-                        <i class="fa-regular fa-file-lines" style="color:#1a56db;font-size:1.3rem;"></i>
+            <div class="col-12 col-md-4">
+                <a href="pan-correction.php" class="ref-card theme-correction">
+                    <div class="ref-card-body">
+                        <div class="ref-card-icon">
+                            <i class="fa-solid fa-user-tie" style="color:#15803d; font-size: 3.5rem;"></i>
+                        </div>
+                        <div class="ref-card-title">Individual/Indian Citizen</div>
+                        <div class="ref-card-subtitle">PAN Correction</div>
                     </div>
-                    <h5 style="font-size:.98rem;font-weight:700;color:#0b1f40;margin-bottom:8px;">Minor PAN Card</h5>
-                    <p style="font-size:.8rem;color:#64748b;line-height:1.6;margin-bottom:16px;">Apply for a PAN card for children below 18 years of age with guardian details.</p>
-                    <a href="apply.php?service=new&type=minor" class="btn-svc">Apply Now <i class="fa-solid fa-arrow-right" style="font-size:.65rem;"></i></a>
-                </div>
+                    <div class="ref-card-btn">Apply Now</div>
+                </a>
             </div>
-
-            <!-- Trust / Firm / Company -->
-            <div class="col-md-4">
-                <div style="background:#fff;border-radius:16px;border:1px solid #dde5f0;padding:2rem 1.5rem;text-align:center;height:100%;transition:box-shadow .2s,transform .2s;"
-                     onmouseover="this.style.boxShadow='0 8px 28px rgba(26,86,219,.12)';this.style.transform='translateY(-3px)'"
-                     onmouseout="this.style.boxShadow='';this.style.transform=''">
-                    <div style="width:56px;height:56px;background:#eff6ff;border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
-                        <i class="fa-regular fa-building" style="color:#1a56db;font-size:1.3rem;"></i>
-                    </div>
-                    <h5 style="font-size:.98rem;font-weight:700;color:#0b1f40;margin-bottom:8px;">Trust / Firm / Company</h5>
-                    <p style="font-size:.8rem;color:#64748b;line-height:1.6;margin-bottom:16px;">PAN card for businesses, partnerships, trusts, HUFs, and other non-individual entities.</p>
-                    <a href="apply.php?service=new&type=entity" class="btn-svc">Apply Now <i class="fa-solid fa-arrow-right" style="font-size:.65rem;"></i></a>
-                </div>
-            </div>
-
+             
         </div>
+
+        <h3 class="service-sec-title">Apply for Reprint / Reissue / Duplicate PAN Card</h3>
+        <div class="row g-4 justify-content-center">
+            
+            <div class="col-12 col-md-4">
+                <a href="apply.php?service=duplicate" class="ref-card theme-reprint">
+                    <div class="ref-card-body">
+                        <div class="ref-card-icon">
+                            <i class="fa-solid fa-address-card" style="color:#666;"></i>
+                        </div>
+                        <div class="ref-card-title">Duplicate, Reprint</div>
+                        <div class="ref-card-subtitle">Reissue PAN Card</div>
+                    </div>
+                    <div class="ref-card-btn">Apply Now</div>
+                </a>
+            </div>
+            
+            <div class="col-12 col-md-4">
+                <a href="apply.php?service=lost" class="ref-card theme-reprint">
+                    <div class="ref-card-body">
+                        <div class="ref-card-icon">
+                            <span class="fa-stack fa-2x" style="font-size: 1.75em; margin-top:-10px;">
+                              <i class="fa-solid fa-magnifying-glass fa-stack-1x" style="color:#22c55e;"></i>
+                              <i class="fa-solid fa-paw fa-stack-1x" style="color:#666; font-size: 0.45em; top: 10px; position:relative;"></i>
+                            </span>
+                        </div>
+                        <div class="ref-card-title">Reprint Lost</div>
+                        <div class="ref-card-subtitle">PAN Card</div>
+                    </div>
+                    <div class="ref-card-btn">Apply Now</div>
+                </a>
+            </div>
+            
+            <div class="col-12 col-md-4">
+                <a href="apply.php?service=damaged" class="ref-card theme-reprint">
+                    <div class="ref-card-body">
+                        <div class="ref-card-icon">
+                            <span class="fa-stack fa-2x" style="font-size: 1.75em; margin-top:-10px;">
+                              <i class="fa-solid fa-credit-card fa-stack-1x" style="color:#3b5998;"></i>
+                              <i class="fa-solid fa-bolt fa-stack-1x" style="color:white; font-size: 0.5em;"></i>
+                            </span>
+                        </div>
+                        <div class="ref-card-title">Reprint Damaged</div>
+                        <div class="ref-card-subtitle">PAN Card</div>
+                    </div>
+                    <div class="ref-card-btn">Apply Now</div>
+                </a>
+            </div>
+            
+        </div>
+
+        <h3 class="service-sec-title">Apply for Assisted New PAN Card</h3>
+        <div class="row g-4 justify-content-center">
+            
+            <div class="col-6 col-md-3">
+                <a href="apply.php?service=new" class="ref-card theme-new">
+                    <div class="ref-card-body">
+                        <div class="ref-card-icon">
+                            <i class="fa-solid fa-user-tie" style="color:#8b5a2b; font-size: 3.5rem;"></i>
+                        </div>
+                        <div class="ref-card-title">Individual/Indian Citizen</div>
+                        <div class="ref-card-subtitle">New PAN Card</div>
+                    </div>
+                    <div class="ref-card-btn">Apply Now</div>
+                </a>
+            </div>
+            
+            <div class="col-6 col-md-3">
+                <a href="apply.php?service=new_minor" class="ref-card theme-new">
+                    <div class="ref-card-body">
+                        <div class="ref-card-icon">
+                            <i class="fa-solid fa-child-reaching" style="color:#d97706; font-size: 3.5rem;"></i>
+                        </div>
+                        <div class="ref-card-title">Below 18 Years Old</div>
+                        <div class="ref-card-subtitle">New Minor PAN Card</div>
+                    </div>
+                    <div class="ref-card-btn">Apply Now</div>
+                </a>
+            </div>
+            
+            <div class="col-6 col-md-3">
+                <a href="apply.php?service=huf" class="ref-card theme-new">
+                    <div class="ref-card-body">
+                        <div class="ref-card-icon">
+                            <i class="fa-solid fa-people-group" style="color:#d97706; font-size: 3.5rem;"></i>
+                        </div>
+                        <div class="ref-card-title">Hindu Undivided Family</div>
+                        <div class="ref-card-subtitle">New HUF PAN Card</div>
+                    </div>
+                    <div class="ref-card-btn">Apply Now</div>
+                </a>
+            </div>
+            
+            <div class="col-6 col-md-3">
+                <a href="apply.php?service=firm" class="ref-card theme-new">
+                    <div class="ref-card-body">
+                        <div class="ref-card-icon">
+                            <i class="fa-regular fa-handshake" style="color:#10b981; font-size: 3.5rem;"></i>
+                        </div>
+                        <div class="ref-card-title">Partnership Firm</div>
+                        <div class="ref-card-subtitle">New Firm PAN Card</div>
+                    </div>
+                    <div class="ref-card-btn">Apply Now</div>
+                </a>
+            </div>
+            
+            <div class="col-6 col-md-3">
+                <a href="apply.php?service=llp" class="ref-card theme-new">
+                    <div class="ref-card-body">
+                        <div class="ref-card-icon">
+                            <i class="fa-solid fa-city" style="color:#0ea5e9; font-size: 3.5rem;"></i>
+                        </div>
+                        <div class="ref-card-title">Limited Liability Partnership Firm</div>
+                        <div class="ref-card-subtitle">New LLP PAN Card</div>
+                    </div>
+                    <div class="ref-card-btn">Apply Now</div>
+                </a>
+            </div>
+            
+            <div class="col-6 col-md-3">
+                <a href="apply.php?service=trust" class="ref-card theme-new">
+                    <div class="ref-card-body">
+                        <div class="ref-card-icon">
+                            <i class="fa-solid fa-hands-holding-circle" style="color:#22c55e; font-size: 3.5rem;"></i>
+                        </div>
+                        <div class="ref-card-title">Trust</div>
+                        <div class="ref-card-subtitle">New Trust PAN Card</div>
+                    </div>
+                    <div class="ref-card-btn">Apply Now</div>
+                </a>
+            </div>
+            
+            <div class="col-6 col-md-3">
+                <a href="apply.php?service=cooperative" class="ref-card theme-new">
+                    <div class="ref-card-body">
+                        <div class="ref-card-icon">
+                            <i class="fa-solid fa-hand-holding-heart" style="color:#ec4899; font-size: 3.5rem;"></i>
+                        </div>
+                        <div class="ref-card-title">Co-Operative Society</div>
+                        <div class="ref-card-subtitle">New PAN Card</div>
+                    </div>
+                    <div class="ref-card-btn">Apply Now</div>
+                </a>
+            </div>
+            
+            <div class="col-6 col-md-3">
+                <a href="apply.php?service=association" class="ref-card theme-new">
+                    <div class="ref-card-body">
+                        <div class="ref-card-icon">
+                            <i class="fa-solid fa-users" style="color:#ef4444; font-size: 3.5rem;"></i>
+                        </div>
+                        <div class="ref-card-title">Association</div>
+                        <div class="ref-card-subtitle">New PAN Card</div>
+                    </div>
+                    <div class="ref-card-btn">Apply Now</div>
+                </a>
+            </div>
+            
+        </div>
+        
     </div>
 </section>
 
-
-<!-- ══════════════════════════════════════
-     SPECIAL PAN CARD SERVICES — 4 CARDS
-══════════════════════════════════════ -->
-<section style="padding:60px 0;background:#f1f5fa;">
-    <div class="container">
-        <div class="text-center mb-5">
-            <span class="sec-pill">Specialized Services</span>
-            <h2 class="sec-title mt-2">Special PAN Card Services</h2>
-            <p class="sec-sub">Life changes? We've got your PAN card needs covered for every situation.</p>
-        </div>
-        <div class="row g-4">
-
-            <!-- Minor to Major -->
-            <div class="col-sm-6 col-lg-3">
-                <div style="background:#fff;border-radius:16px;border:1px solid #dde5f0;padding:1.6rem 1.3rem;height:100%;transition:box-shadow .2s,transform .2s;"
-                     onmouseover="this.style.boxShadow='0 8px 28px rgba(26,86,219,.12)';this.style.transform='translateY(-3px)'"
-                     onmouseout="this.style.boxShadow='';this.style.transform=''">
-                    <div style="width:42px;height:42px;background:#eff6ff;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;">
-                        <i class="fa-solid fa-user-group" style="color:#1a56db;font-size:.95rem;"></i>
-                    </div>
-                    <h6 style="font-size:.88rem;font-weight:700;color:#0b1f40;margin-bottom:6px;">Minor to Major PAN</h6>
-                    <p style="font-size:.78rem;color:#64748b;line-height:1.6;margin-bottom:12px;">Update your PAN card details when turning 18 — add photo, signature, and updated information.</p>
-                    <a href="apply.php?service=minor_major" class="btn-svc" style="font-size:.75rem;">Apply Now <i class="fa-solid fa-arrow-right" style="font-size:.6rem;"></i></a>
-                </div>
-            </div>
-
-            <!-- PAN After Marriage -->
-            <div class="col-sm-6 col-lg-3">
-                <div style="background:#fff;border-radius:16px;border:1px solid #dde5f0;padding:1.6rem 1.3rem;height:100%;transition:box-shadow .2s,transform .2s;"
-                     onmouseover="this.style.boxShadow='0 8px 28px rgba(26,86,219,.12)';this.style.transform='translateY(-3px)'"
-                     onmouseout="this.style.boxShadow='';this.style.transform=''">
-                    <div style="width:42px;height:42px;background:#eff6ff;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;">
-                        <i class="fa-regular fa-heart" style="color:#1a56db;font-size:.95rem;"></i>
-                    </div>
-                    <h6 style="font-size:.88rem;font-weight:700;color:#0b1f40;margin-bottom:6px;">PAN After Marriage</h6>
-                    <p style="font-size:.78rem;color:#64748b;line-height:1.6;margin-bottom:12px;">Update your PAN card with your new name, surname, or other details after marriage.</p>
-                    <a href="apply.php?service=marriage" class="btn-svc" style="font-size:.75rem;">Apply Now <i class="fa-solid fa-arrow-right" style="font-size:.6rem;"></i></a>
-                </div>
-            </div>
-
-            <!-- PAN 2.0 with QR Code -->
-            <div class="col-sm-6 col-lg-3">
-                <div style="background:#fff;border-radius:16px;border:1px solid #dde5f0;padding:1.6rem 1.3rem;height:100%;transition:box-shadow .2s,transform .2s;"
-                     onmouseover="this.style.boxShadow='0 8px 28px rgba(26,86,219,.12)';this.style.transform='translateY(-3px)'"
-                     onmouseout="this.style.boxShadow='';this.style.transform=''">
-                    <div style="width:42px;height:42px;background:#eff6ff;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;">
-                        <i class="fa-solid fa-qrcode" style="color:#1a56db;font-size:.95rem;"></i>
-                    </div>
-                    <h6 style="font-size:.88rem;font-weight:700;color:#0b1f40;margin-bottom:6px;">PAN 2.0 with QR Code</h6>
-                    <p style="font-size:.78rem;color:#64748b;line-height:1.6;margin-bottom:12px;">Upgrade to the new PAN 2.0 card featuring an embedded QR code for easy verification.</p>
-                    <a href="apply.php?service=pan20" class="btn-svc" style="font-size:.75rem;">Apply Now <i class="fa-solid fa-arrow-right" style="font-size:.6rem;"></i></a>
-                </div>
-            </div>
-
-            <!-- ePAN to Physical PAN -->
-            <div class="col-sm-6 col-lg-3">
-                <div style="background:#fff;border-radius:16px;border:1px solid #dde5f0;padding:1.6rem 1.3rem;height:100%;transition:box-shadow .2s,transform .2s;"
-                     onmouseover="this.style.boxShadow='0 8px 28px rgba(26,86,219,.12)';this.style.transform='translateY(-3px)'"
-                     onmouseout="this.style.boxShadow='';this.style.transform=''">
-                    <div style="width:42px;height:42px;background:#eff6ff;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;">
-                        <i class="fa-regular fa-credit-card" style="color:#1a56db;font-size:.95rem;"></i>
-                    </div>
-                    <h6 style="font-size:.88rem;font-weight:700;color:#0b1f40;margin-bottom:6px;">ePAN to Physical PAN</h6>
-                    <p style="font-size:.78rem;color:#64748b;line-height:1.6;margin-bottom:12px;">Convert your electronic ePAN into a physical laminated PAN card delivered to your door.</p>
-                    <a href="apply.php?service=epan" class="btn-svc" style="font-size:.75rem;">Apply Now <i class="fa-solid fa-arrow-right" style="font-size:.6rem;"></i></a>
-                </div>
-            </div>
-
-        </div>
-    </div>
-</section>
 
 
 <!-- ══════════════════════════════════════
      CANCEL / SURRENDER PAN CARD
 ══════════════════════════════════════ -->
-<section style="padding:40px 0;background:#f8fafc;">
+<section class="surrender-section">
     <div class="container">
-        <div style="background:#fff;border-radius:14px;border:1px solid #dde5f0;padding:2rem 2rem 1.8rem;max-width:900px;margin:0 auto;">
+        <div class="surrender-box">
             <div class="row align-items-start g-3">
 
                 <!-- Red X Icon -->
                 <div class="col-auto">
-                    <div style="width:40px;height:40px;border:2px solid #ef4444;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:3px;">
-                        <i class="fa-solid fa-xmark" style="color:#ef4444;font-size:1rem;"></i>
+                    <div class="surrender-icon">
+                        <i class="fa-solid fa-xmark"></i>
                     </div>
                 </div>
 
                 <!-- Content -->
                 <div class="col">
-                    <h4 style="font-size:1.15rem;font-weight:800;color:#0b1f40;margin-bottom:10px;">Cancel or Surrender PAN Card</h4>
-                    <p style="font-size:.84rem;color:#475569;line-height:1.7;margin-bottom:14px;">
+                    <h4 class="surrender-title">Cancel or Surrender PAN Card</h4>
+                    <p class="surrender-desc">
                         If you hold multiple PAN cards, you are required by law to surrender the additional ones.
-                        Having more than one PAN is illegal under the <span style="color:#1a56db;text-decoration:underline;">Income Tax Act</span> and can attract a penalty of
+                        Having more than one PAN is illegal under the <span class="surrender-link">Income Tax Act</span> and can attract a penalty of
                         <strong>&#8377;10,000</strong>. We help you surrender the extra PAN cards smoothly.
                     </p>
 
                     <!-- Warning box -->
-                    <div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:9px;padding:10px 14px;display:flex;align-items:flex-start;gap:8px;margin-bottom:18px;">
-                        <i class="fa-solid fa-circle-info" style="color:#f97316;font-size:.82rem;margin-top:2px;flex-shrink:0;"></i>
-                        <span style="font-size:.78rem;color:#9a3412;line-height:1.6;">As per Section 272B of the Income Tax Act, possessing more than one PAN is punishable. Surrender unnecessary PAN cards to avoid legal consequences.</span>
+                    <div class="surrender-warning">
+                        <i class="fa-solid fa-circle-info"></i>
+                        <span>As per Section 272B of the Income Tax Act, possessing more than one PAN is punishable. Surrender unnecessary PAN cards to avoid legal consequences.</span>
                     </div>
 
                     <!-- Button -->
-                    <a href="#contact-section"
-                       style="display:inline-flex;align-items:center;gap:8px;border:1.5px solid #1a56db;border-radius:8px;padding:9px 20px;font-size:.84rem;font-weight:700;color:#1a56db;text-decoration:none;transition:background .2s,color .2s;"
-                       onmouseover="this.style.background='#1a56db';this.style.color='#fff'"
-                       onmouseout="this.style.background='transparent';this.style.color='#1a56db'">
-                        Contact Us to Surrender PAN <i class="fa-solid fa-arrow-right" style="font-size:.7rem;"></i>
+                    <a href="#contact-section" class="surrender-btn">
+                        Contact Us to Surrender PAN <i class="fa-solid fa-arrow-right"></i>
                     </a>
                 </div>
 
@@ -869,7 +1180,7 @@
 <!-- ══════════════════════════════════════
      DOCUMENTS REQUIRED SECTION
 ══════════════════════════════════════ -->
-<section id="documents" style="padding:64px 0;background:#f1f5fa;">
+<section id="documents" style="padding:64px 0;background:var(--section-bg);">
     <div class="container">
 
         <!-- Header -->
@@ -884,12 +1195,12 @@
 
             <!-- Identity Proof -->
             <div class="col-md-6">
-                <div style="background:#fff;border-radius:14px;border:1px solid #dde5f0;padding:1.6rem 1.4rem;height:100%;">
+                <div style="background:#fff;border-radius:14px;border:1px solid var(--border);padding:1.6rem 1.4rem;height:100%;">
                     <div class="d-flex align-items-center gap-2 mb-3">
-                        <div style="width:36px;height:36px;background:#eff6ff;border-radius:9px;display:flex;align-items:center;justify-content:center;">
-                            <i class="fa-solid fa-id-card" style="color:#1a56db;font-size:.9rem;"></i>
+                        <div style="width:36px;height:36px;background:var(--blue-soft);border-radius:9px;display:flex;align-items:center;justify-content:center;">
+                            <i class="fa-solid fa-id-card" style="color:var(--blue);font-size:.9rem;"></i>
                         </div>
-                        <h5 style="font-size:.95rem;font-weight:700;color:#0b1f40;margin:0;">Identity Proof</h5>
+                        <h5 style="font-size:.95rem;font-weight:700;color:var(--navy);margin:0;">Identity Proof</h5>
                     </div>
                     <?php foreach ([
                         'Aadhaar Card (mandatory for Indian citizens)',
@@ -908,12 +1219,12 @@
 
             <!-- Address Proof -->
             <div class="col-md-6">
-                <div style="background:#fff;border-radius:14px;border:1px solid #dde5f0;padding:1.6rem 1.4rem;height:100%;">
+                <div style="background:#fff;border-radius:14px;border:1px solid var(--border);padding:1.6rem 1.4rem;height:100%;">
                     <div class="d-flex align-items-center gap-2 mb-3">
-                        <div style="width:36px;height:36px;background:#eff6ff;border-radius:9px;display:flex;align-items:center;justify-content:center;">
-                            <i class="fa-solid fa-house" style="color:#1a56db;font-size:.9rem;"></i>
+                        <div style="width:36px;height:36px;background:var(--blue-soft);border-radius:9px;display:flex;align-items:center;justify-content:center;">
+                            <i class="fa-solid fa-house" style="color:var(--blue);font-size:.9rem;"></i>
                         </div>
-                        <h5 style="font-size:.95rem;font-weight:700;color:#0b1f40;margin:0;">Address Proof</h5>
+                        <h5 style="font-size:.95rem;font-weight:700;color:var(--navy);margin:0;">Address Proof</h5>
                     </div>
                     <?php foreach ([
                         'Aadhaar Card with current address',
@@ -932,12 +1243,12 @@
 
             <!-- Date of Birth Proof -->
             <div class="col-md-6">
-                <div style="background:#fff;border-radius:14px;border:1px solid #dde5f0;padding:1.6rem 1.4rem;height:100%;">
+                <div style="background:#fff;border-radius:14px;border:1px solid var(--border);padding:1.6rem 1.4rem;height:100%;">
                     <div class="d-flex align-items-center gap-2 mb-3">
-                        <div style="width:36px;height:36px;background:#eff6ff;border-radius:9px;display:flex;align-items:center;justify-content:center;">
-                            <i class="fa-solid fa-file-lines" style="color:#1a56db;font-size:.9rem;"></i>
+                        <div style="width:36px;height:36px;background:var(--blue-soft);border-radius:9px;display:flex;align-items:center;justify-content:center;">
+                            <i class="fa-solid fa-file-lines" style="color:var(--blue);font-size:.9rem;"></i>
                         </div>
-                        <h5 style="font-size:.95rem;font-weight:700;color:#0b1f40;margin:0;">Date of Birth Proof</h5>
+                        <h5 style="font-size:.95rem;font-weight:700;color:var(--navy);margin:0;">Date of Birth Proof</h5>
                     </div>
                     <?php foreach ([
                         'Birth Certificate issued by municipal authority',
@@ -956,12 +1267,12 @@
 
             <!-- Photo & Signature -->
             <div class="col-md-6">
-                <div style="background:#fff;border-radius:14px;border:1px solid #dde5f0;padding:1.6rem 1.4rem;height:100%;">
+                <div style="background:#fff;border-radius:14px;border:1px solid var(--border);padding:1.6rem 1.4rem;height:100%;">
                     <div class="d-flex align-items-center gap-2 mb-3">
-                        <div style="width:36px;height:36px;background:#eff6ff;border-radius:9px;display:flex;align-items:center;justify-content:center;">
-                            <i class="fa-solid fa-camera" style="color:#1a56db;font-size:.9rem;"></i>
+                        <div style="width:36px;height:36px;background:var(--blue-soft);border-radius:9px;display:flex;align-items:center;justify-content:center;">
+                            <i class="fa-solid fa-camera" style="color:var(--blue);font-size:.9rem;"></i>
                         </div>
-                        <h5 style="font-size:.95rem;font-weight:700;color:#0b1f40;margin:0;">Photo &amp; Signature</h5>
+                        <h5 style="font-size:.95rem;font-weight:700;color:var(--navy);margin:0;">Photo &amp; Signature</h5>
                     </div>
                     <?php foreach ([
                         'Recent passport-size colour photograph',
@@ -981,9 +1292,9 @@
         </div><!-- /2x2 grid -->
 
         <!-- Additional Documents — full width card -->
-        <div style="background:#fff;border-radius:14px;border:1px solid #dde5f0;padding:1.6rem 1.4rem;">
-            <h5 style="font-size:.95rem;font-weight:700;color:#0b1f40;margin-bottom:14px;">
-                <i class="fa-solid fa-circle-info me-2" style="color:#1a56db;"></i>Additional Documents for Corrections &amp; Updates
+        <div style="background:#fff;border-radius:14px;border:1px solid var(--border);padding:1.6rem 1.4rem;">
+            <h5 style="font-size:.95rem;font-weight:700;color:var(--navy);margin-bottom:14px;">
+                <i class="fa-solid fa-circle-info me-2" style="color:var(--blue);"></i>Additional Documents for Corrections &amp; Updates
             </h5>
             <div class="row g-0">
                 <?php foreach ([
@@ -1130,7 +1441,7 @@
 <!-- ══════════════════════════════════════
      CONTACT & SUPPORT
 ══════════════════════════════════════ -->
-<section id="contact-section" style="padding:64px 0;background:#f1f5fa;">
+<section id="contact-section" style="padding:64px 0;background:var(--section-bg);">
     <div class="container">
 
         <!-- Header -->
@@ -1150,53 +1461,53 @@
 
                     <!-- Phone Support -->
                     <div class="col-6">
-                        <div style="background:#fff;border-radius:12px;border:1px solid #dde5f0;padding:1.2rem;text-align:center;">
-                            <i class="fa-solid fa-phone" style="color:#1a56db;font-size:1.2rem;margin-bottom:8px;display:block;"></i>
-                            <div style="font-size:.82rem;font-weight:700;color:#0b1f40;margin-bottom:3px;">Phone Support</div>
-                            <div style="font-size:.78rem;color:#1a56db;font-weight:600;">7400408812</div>
-                            <div style="font-size:.7rem;color:#64748b;margin-top:3px;">Mon-Sat, 9 AM – 7 PM IST</div>
+                        <div style="background:#fff;border-radius:12px;border:1px solid var(--border);padding:1.2rem;text-align:center;">
+                            <i class="fa-solid fa-phone" style="color:var(--blue);font-size:1.2rem;margin-bottom:8px;display:block;"></i>
+                            <div style="font-size:.82rem;font-weight:700;color:var(--navy);margin-bottom:3px;">Phone Support</div>
+                            <div style="font-size:.78rem;color:var(--blue);font-weight:600;">7400408812</div>
+                            <div style="font-size:.7rem;color:var(--muted);margin-top:3px;">Mon-Sat, 9 AM – 7 PM IST</div>
                         </div>
                     </div>
 
                     <!-- Email Support -->
                     <div class="col-6">
-                        <div style="background:#fff;border-radius:12px;border:1px solid #dde5f0;padding:1.2rem;text-align:center;">
-                            <i class="fa-regular fa-envelope" style="color:#1a56db;font-size:1.2rem;margin-bottom:8px;display:block;"></i>
-                            <div style="font-size:.82rem;font-weight:700;color:#0b1f40;margin-bottom:3px;">Email Support</div>
-                            <div style="font-size:.75rem;color:#1a56db;font-weight:600;">info@instantepan.com</div>
-                            <div style="font-size:.7rem;color:#64748b;margin-top:3px;">Response within 24 hours</div>
+                        <div style="background:#fff;border-radius:12px;border:1px solid var(--border);padding:1.2rem;text-align:center;">
+                            <i class="fa-regular fa-envelope" style="color:var(--blue);font-size:1.2rem;margin-bottom:8px;display:block;"></i>
+                            <div style="font-size:.82rem;font-weight:700;color:var(--navy);margin-bottom:3px;">Email Support</div>
+                            <div style="font-size:.75rem;color:var(--blue);font-weight:600;">info@instantepan.com</div>
+                            <div style="font-size:.7rem;color:var(--muted);margin-top:3px;">Response within 24 hours</div>
                         </div>
                     </div>
 
                     <!-- Live Chat -->
                     <div class="col-6">
-                        <div style="background:#fff;border-radius:12px;border:1px solid #dde5f0;padding:1.2rem;text-align:center;">
-                            <i class="fa-regular fa-comment-dots" style="color:#1a56db;font-size:1.2rem;margin-bottom:8px;display:block;"></i>
-                            <div style="font-size:.82rem;font-weight:700;color:#0b1f40;margin-bottom:3px;">Live Chat</div>
-                            <div style="font-size:.75rem;color:#1a56db;font-weight:600;">Chat with our team</div>
-                            <div style="font-size:.7rem;color:#64748b;margin-top:3px;">Available during business hours</div>
+                        <div style="background:#fff;border-radius:12px;border:1px solid var(--border);padding:1.2rem;text-align:center;">
+                            <i class="fa-regular fa-comment-dots" style="color:var(--blue);font-size:1.2rem;margin-bottom:8px;display:block;"></i>
+                            <div style="font-size:.82rem;font-weight:700;color:var(--navy);margin-bottom:3px;">Live Chat</div>
+                            <div style="font-size:.75rem;color:var(--blue);font-weight:600;">Chat with our team</div>
+                            <div style="font-size:.7rem;color:var(--muted);margin-top:3px;">Available during business hours</div>
                         </div>
                     </div>
 
                     <!-- Working Hours -->
                     <div class="col-6">
-                        <div style="background:#fff;border-radius:12px;border:1px solid #dde5f0;padding:1.2rem;text-align:center;">
-                            <i class="fa-regular fa-clock" style="color:#1a56db;font-size:1.2rem;margin-bottom:8px;display:block;"></i>
-                            <div style="font-size:.82rem;font-weight:700;color:#0b1f40;margin-bottom:3px;">Working Hours</div>
-                            <div style="font-size:.75rem;color:#1a56db;font-weight:600;">Mon – Sat: 9 AM – 7 PM</div>
-                            <div style="font-size:.7rem;color:#64748b;margin-top:3px;">Sunday &amp; Holidays: Closed</div>
+                        <div style="background:#fff;border-radius:12px;border:1px solid var(--border);padding:1.2rem;text-align:center;">
+                            <i class="fa-regular fa-clock" style="color:var(--blue);font-size:1.2rem;margin-bottom:8px;display:block;"></i>
+                            <div style="font-size:.82rem;font-weight:700;color:var(--navy);margin-bottom:3px;">Working Hours</div>
+                            <div style="font-size:.75rem;color:var(--blue);font-weight:600;">Mon – Sat: 9 AM – 7 PM</div>
+                            <div style="font-size:.7rem;color:var(--muted);margin-top:3px;">Sunday &amp; Holidays: Closed</div>
                         </div>
                     </div>
 
                 </div><!-- /2x2 -->
 
                 <!-- Registered Office -->
-                <div style="background:#fff;border-radius:12px;border:1px solid #dde5f0;padding:1.3rem 1.2rem;">
-                    <div style="font-size:.82rem;font-weight:700;color:#0b1f40;margin-bottom:8px;">
-                        <i class="fa-solid fa-location-dot me-2" style="color:#1a56db;"></i>Registered Office
+                <div style="background:#fff;border-radius:12px;border:1px solid var(--border);padding:1.3rem 1.2rem;">
+                    <div style="font-size:.82rem;font-weight:700;color:var(--navy);margin-bottom:8px;">
+                        <i class="fa-solid fa-location-dot me-2" style="color:var(--blue);"></i>Registered Office
                     </div>
-                    <div style="font-size:.8rem;color:#64748b;line-height:1.65;">
-                        <span style="color:#1a56db;font-weight:600;">PAN Card Services Pvt. Ltd.</span><br>
+                    <div style="font-size:.8rem;color:var(--muted);line-height:1.65;">
+                        <span style="color:var(--blue);font-weight:600;">PAN Card Services Pvt. Ltd.</span><br>
                         ROYAL Mobile Gallery, Shop No 143,<br>
                         Opp Shibbu Bar, Kherwadi Road,<br>
                         Bandra East, Mumbai – 400051<br>
@@ -1208,9 +1519,9 @@
 
             <!-- RIGHT: Contact Form -->
             <div class="col-lg-7">
-                <div style="background:#fff;border-radius:14px;border:1px solid #dde5f0;padding:1.8rem 1.6rem;">
-                    <h5 style="font-size:1rem;font-weight:700;color:#0b1f40;margin-bottom:4px;">Send Us a Message</h5>
-                    <p style="font-size:.78rem;color:#64748b;margin-bottom:1.4rem;">Fill out the form below and we'll respond within 24 hours.</p>
+                <div style="background:#fff;border-radius:14px;border:1px solid var(--border);padding:1.8rem 1.6rem;">
+                    <h5 style="font-size:1rem;font-weight:700;color:var(--navy);margin-bottom:4px;">Send Us a Message</h5>
+                    <p style="font-size:.78rem;color:var(--muted);margin-bottom:1.4rem;">Fill out the form below and we'll respond within 24 hours.</p>
 
                     <form action="#" method="POST">
                         <div class="row g-3">
@@ -1218,42 +1529,42 @@
                             <div class="col-md-6">
                                 <label style="font-size:.78rem;font-weight:600;color:#374151;margin-bottom:5px;display:block;">Full Name</label>
                                 <input type="text" name="contact_name" placeholder="Your full name"
-                                       style="width:100%;padding:9px 12px;border:1px solid #dde5f0;border-radius:8px;font-size:.82rem;color:#0b1f40;outline:none;transition:border-color .2s;"
-                                       onfocus="this.style.borderColor='#1a56db'" onblur="this.style.borderColor='#dde5f0'">
+                                       style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:.82rem;color:var(--navy);outline:none;transition:border-color .2s;"
+                                       onfocus="this.style.borderColor='var(--blue)'" onblur="this.style.borderColor='var(--border)'">
                             </div>
 
                             <div class="col-md-6">
                                 <label style="font-size:.78rem;font-weight:600;color:#374151;margin-bottom:5px;display:block;">Email Address</label>
                                 <input type="email" name="contact_email" placeholder="you@example.com"
-                                       style="width:100%;padding:9px 12px;border:1px solid #dde5f0;border-radius:8px;font-size:.82rem;color:#0b1f40;outline:none;transition:border-color .2s;"
-                                       onfocus="this.style.borderColor='#1a56db'" onblur="this.style.borderColor='#dde5f0'">
+                                       style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:.82rem;color:var(--navy);outline:none;transition:border-color .2s;"
+                                       onfocus="this.style.borderColor='var(--blue)'" onblur="this.style.borderColor='var(--border)'">
                             </div>
 
                             <div class="col-md-6">
                                 <label style="font-size:.78rem;font-weight:600;color:#374151;margin-bottom:5px;display:block;">Phone Number</label>
                                 <input type="tel" name="contact_phone" placeholder="+91 XXXXX XXXXX"
-                                       style="width:100%;padding:9px 12px;border:1px solid #dde5f0;border-radius:8px;font-size:.82rem;color:#0b1f40;outline:none;transition:border-color .2s;"
-                                       onfocus="this.style.borderColor='#1a56db'" onblur="this.style.borderColor='#dde5f0'">
+                                       style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:.82rem;color:var(--navy);outline:none;transition:border-color .2s;"
+                                       onfocus="this.style.borderColor='var(--blue)'" onblur="this.style.borderColor='var(--border)'">
                             </div>
 
                             <div class="col-md-6">
                                 <label style="font-size:.78rem;font-weight:600;color:#374151;margin-bottom:5px;display:block;">Subject</label>
                                 <input type="text" name="contact_subject" placeholder="e.g., Application Query"
-                                       style="width:100%;padding:9px 12px;border:1px solid #dde5f0;border-radius:8px;font-size:.82rem;color:#0b1f40;outline:none;transition:border-color .2s;"
-                                       onfocus="this.style.borderColor='#1a56db'" onblur="this.style.borderColor='#dde5f0'">
+                                       style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:.82rem;color:var(--navy);outline:none;transition:border-color .2s;"
+                                       onfocus="this.style.borderColor='var(--blue)'" onblur="this.style.borderColor='var(--border)'">
                             </div>
 
                             <div class="col-12">
                                 <label style="font-size:.78rem;font-weight:600;color:#374151;margin-bottom:5px;display:block;">Message</label>
                                 <textarea name="contact_message" rows="4" placeholder="Describe your query in detail..."
-                                          style="width:100%;padding:9px 12px;border:1px solid #dde5f0;border-radius:8px;font-size:.82rem;color:#0b1f40;outline:none;resize:vertical;transition:border-color .2s;font-family:inherit;"
-                                          onfocus="this.style.borderColor='#1a56db'" onblur="this.style.borderColor='#dde5f0'"></textarea>
+                                          style="width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:.82rem;color:var(--navy);outline:none;resize:vertical;transition:border-color .2s;font-family:inherit;"
+                                          onfocus="this.style.borderColor='var(--blue)'" onblur="this.style.borderColor='var(--border)'"></textarea>
                             </div>
 
                             <div class="col-12">
                                 <button type="submit"
-                                        style="width:100%;padding:12px;background:#1a56db;color:#fff;border:none;border-radius:9px;font-size:.88rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:background .2s;"
-                                        onmouseover="this.style.background='#1e40af'" onmouseout="this.style.background='#1a56db'">
+                                        style="width:100%;padding:12px;background:var(--blue);color:#fff;border:none;border-radius:9px;font-size:.88rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:background .2s;"
+                                        onmouseover="this.style.background='var(--blue-hover)'" onmouseout="this.style.background='var(--blue)'">
                                     Submit Message <i class="fa-solid fa-paper-plane" style="font-size:.8rem;"></i>
                                 </button>
                             </div>
@@ -1278,11 +1589,11 @@
 
             <!-- Brand -->
             <div class="col-lg-3 mb-3 pe-lg-4">
-                <div class="d-flex align-items-center gap-2 mb-3">
-                    <div style="width:38px;height:38px;background:#1a56db;border-radius:9px;display:flex;align-items:center;justify-content:center;">
-                        <span style="color:#fff;font-weight:800;font-size:1.1rem;">P</span>
-                    </div>
-                    <span style="font-size:.6rem;letter-spacing:.08em;color:rgba(255,255,255,.45);font-weight:600;">QUICK &bull; SECURE &bull; RELIABLE</span>
+                <div class="d-flex align-items-center gap-2 mb-3 flex-wrap">
+                    <span class="footer-logo-badge">
+                        <img src="assets/img/mojssam-logo.svg" alt="INSTANT E PAN" class="footer-brand-logo">
+                    </span>
+                    <span style="font-size:.6rem;letter-spacing:.08em;color:rgba(255,255,255,.45);font-weight:600;">INSTANT &bull; E &bull; PAN</span>
                 </div>
                 <p style="color:rgba(255,255,255,.65);font-size:.8rem;line-height:1.65;">India's trusted platform for PAN card services. Apply for a new PAN card, make corrections, request reprints, and track your application — all online with government-compliant processing.</p>
                 <div style="color:rgba(255,255,255,.4);font-size:.73rem;margin-bottom:.35rem;"><i class="fa-regular fa-circle-check me-2"></i>SSL Secured &amp; AES-256 Data Encrypted</div>
@@ -1360,3 +1671,5 @@ function toggleFaq(idx) {
 </script>
 </body>
 </html>
+
+

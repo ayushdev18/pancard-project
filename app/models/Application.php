@@ -16,6 +16,7 @@ class Application {
         $sql = "INSERT INTO applications (
             service_type, service_track, existing_pan, change_fields, previous_name,
             guardian_name, guardian_relation, guardian_pan, guardian_dob,
+            organization_name, organization_reg_no, organization_incorp_date, authorized_signatory, authorized_pan,
             duplicate_reason, lost_reason,
             full_name, dob, gender, aadhaar, nationality,
             father_name, mother_name, spouse_name, guardian_address,
@@ -28,6 +29,7 @@ class Application {
         ) VALUES (
             :service_type, :service_track, :existing_pan, :change_fields, :previous_name,
             :guardian_name, :guardian_relation, :guardian_pan, :guardian_dob,
+            :organization_name, :organization_reg_no, :organization_incorp_date, :authorized_signatory, :authorized_pan,
             :duplicate_reason, :lost_reason,
             :full_name, :dob, :gender, :aadhaar, :nationality,
             :father_name, :mother_name, :spouse_name, :guardian_address,
@@ -49,6 +51,11 @@ class Application {
             ':guardian_relation'   => $data['guardian_relation'] ?? null,
             ':guardian_pan'        => $data['guardian_pan'] ?? null,
             ':guardian_dob'        => $data['guardian_dob'] ?? null,
+            ':organization_name'   => $data['organization_name'] ?? null,
+            ':organization_reg_no' => $data['organization_reg_no'] ?? null,
+            ':organization_incorp_date' => $data['organization_incorp_date'] ?? null,
+            ':authorized_signatory'=> $data['authorized_signatory'] ?? null,
+            ':authorized_pan'      => $data['authorized_pan'] ?? null,
             ':duplicate_reason'    => $data['duplicate_reason'] ?? null,
             ':lost_reason'         => $data['lost_reason'] ?? null,
             ':full_name'           => $data['full_name'],
@@ -122,6 +129,15 @@ class Application {
             'service_track'       => "ENUM('api_track','db_track') NOT NULL DEFAULT 'db_track'",
             'api_ack_no'          => "VARCHAR(50) DEFAULT NULL",
             'pan_portal_url'      => "VARCHAR(500) DEFAULT NULL",
+            'api_agent_tid'       => "VARCHAR(120) DEFAULT NULL",
+            'api_callback_payload'=> "LONGTEXT DEFAULT NULL",
+            'api_callback_at'     => "DATETIME DEFAULT NULL",
+            'api_message'         => "TEXT DEFAULT NULL",
+            'organization_name'   => "VARCHAR(200) DEFAULT NULL",
+            'organization_reg_no' => "VARCHAR(120) DEFAULT NULL",
+            'organization_incorp_date' => "DATE DEFAULT NULL",
+            'authorized_signatory'=> "VARCHAR(150) DEFAULT NULL",
+            'authorized_pan'      => "VARCHAR(20) DEFAULT NULL",
             'app_type'            => "VARCHAR(100) DEFAULT NULL",
             'category'            => "VARCHAR(100) DEFAULT NULL",
             'pan_type'            => "VARCHAR(100) DEFAULT NULL",
@@ -194,6 +210,18 @@ class Application {
             "SELECT * FROM applications WHERE ack_no = :ack_no AND mobile = :mobile LIMIT 1"
         );
         $stmt->execute([':ack_no' => $ackNo, ':mobile' => $mobile]);
+        $result = $stmt->fetch();
+        return $result ?: null;
+    }
+
+    /**
+     * Find application by PAN API agent transaction ID (AgentTid).
+     */
+    public function findByApiAgentTid(string $agentTid): ?array {
+        $stmt = $this->db->prepare(
+            "SELECT * FROM applications WHERE api_agent_tid = :tid LIMIT 1"
+        );
+        $stmt->execute([':tid' => $agentTid]);
         $result = $stmt->fetch();
         return $result ?: null;
     }
@@ -426,9 +454,20 @@ class Application {
      */
     public function updateApiResult(int $id, array $data): bool {
         try {
+            $this->autoMigrate();
             $sets   = [];
             $params = [':id' => $id];
-            $allowed = ['api_status', 'api_ack_no', 'pan_portal_url', 'status'];
+            $allowed = [
+                'api_status',
+                'api_ack_no',
+                'pan_portal_url',
+                'api_agent_tid',
+                'api_callback_payload',
+                'api_callback_at',
+                'api_message',
+                'ack_no',
+                'status'
+            ];
             foreach ($allowed as $col) {
                 if (isset($data[$col])) {
                     $sets[]      = "$col = :$col";

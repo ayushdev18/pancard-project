@@ -24,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $ack_no !== '') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Track Application | PAN Card Services</title>
+    <title>Track Application | INSTANT E PAN</title>
     <meta name="description" content="Track your PAN card application status online by entering your acknowledgment number.">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -34,13 +34,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $ack_no !== '') {
 
     <style>
         *, *::before, *::after { box-sizing: border-box; }
-        body { margin: 0; font-family: 'Inter', sans-serif; background: #f8fafc; color: #1e293b; }
+        html {
+            scrollbar-gutter: stable;
+        }
+        @supports not (scrollbar-gutter: stable) {
+            html { overflow-y: auto; }
+        }
+        body { margin: 0; font-family: 'Inter', sans-serif; background: #f5fbfd; color: #1e293b; overflow-x: hidden; }
 
         /* ── Sticky Header ── */
-        .sticky-header { position: sticky; top: 0; z-index: 1050; }
+        .sticky-header { position: sticky; top: 0; z-index: 1050; left: 0; right: 0; }
+        .top-bar .container, .main-nav .container { max-width: 1080px; }
 
         .top-bar {
-            background: #0a1830; padding: 7px 0;
+            background: linear-gradient(90deg, #0d223d 0%, #183556 100%); padding: 5px 0;
             font-size: .78rem; color: rgba(255,255,255,.55);
         }
         .top-bar a { color: rgba(255,255,255,.55); text-decoration: none; }
@@ -48,30 +55,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $ack_no !== '') {
         .top-bar strong { color: rgba(255,255,255,.85); }
 
         .main-nav {
-            background: #fff; padding: 10px 0;
-            box-shadow: 0 1px 0 #e2e8f0, 0 2px 12px rgba(0,0,0,.06);
+            background: rgba(255,255,255,.93); padding: 6px 0;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 1px 0 #e2e8f0, 0 8px 18px rgba(16,36,61,.07);
         }
-        .nav-logo-icon {
-            width: 38px; height: 38px;
-            background: linear-gradient(135deg,#f97316 0%,#f59e0b 100%);
-            border-radius: 9px; display: flex; align-items: center; justify-content: center;
+        .site-logo {
+            width: 60px; height: 60px;
+            object-fit: contain; flex-shrink: 0;
+            filter: drop-shadow(0 6px 14px rgba(15,118,110,.15));
         }
-        .nav-logo-icon i { color: #fff; font-size: 1rem; }
-        .nav-logo-text strong { font-size: .92rem; color: #0b1f40; font-weight: 700; display: block; line-height: 1.2; }
-        .nav-logo-text span { font-size: .58rem; letter-spacing: .09em; color: #94a3b8; font-weight: 500; }
-        .main-nav .nav-link { color: #475569; font-weight: 500; font-size: .875rem; padding: 7px 13px; border-radius: 7px; transition: background .15s, color .15s; }
-        .main-nav .nav-link:hover { background: #eff6ff; color: #1a56db; }
-        .nav-link-active { background: #1a56db !important; color: #fff !important; }
+        .nav-logo-text strong { font-size: .92rem; color: #0b1f40; font-weight: 800; display: block; line-height: 1.2; }
+        .nav-logo-text span { font-size: .58rem; letter-spacing: .09em; color: #7f91a8; font-weight: 600; text-transform: uppercase; }
+        .main-nav .nav-link { color: #405169; font-weight: 600; font-size: .875rem; padding: 7px 13px; border-radius: 7px; transition: background .15s, color .15s; }
+        .main-nav .nav-link:hover { background: #e8f8f6; color: #0f766e; }
+        .nav-link-active { background: #0f766e !important; color: #fff !important; }
         .btn-get-started {
-            background: #1a56db; color: #fff !important; padding: 8px 18px; border-radius: 8px;
+            background: #0f766e; color: #fff !important; padding: 8px 18px; border-radius: 8px;
             font-weight: 600; font-size: .875rem; text-decoration: none;
-            display: inline-flex; align-items: center; gap: 5px; transition: background .2s;
+            display: inline-flex; align-items: center; gap: 5px; transition: background .2s, transform .2s;
+            box-shadow: 0 8px 20px rgba(15,118,110,.28);
         }
-        .btn-get-started:hover { background: #1e40af; }
+        .btn-get-started:hover { background: #0b5f59; transform: translateY(-1px); }
+        @media (max-width: 576px) {
+            .site-logo { width: 46px; height: 46px; }
+            .nav-logo-text strong { font-size: .85rem; }
+            .nav-logo-text span { display: none; }
+        }
 
         /* ── Hero ── */
         .track-hero {
-            background: linear-gradient(140deg, #071630 0%, #0d2347 50%, #112e60 100%);
+            background: linear-gradient(132deg, #0d223d 0%, #123659 45%, #0f766e 100%);
             padding: 72px 0 80px;
             text-align: center;
             min-height: 280px;
@@ -87,9 +100,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $ack_no !== '') {
         .search-wrap {
             display: flex; gap: 0;
             max-width: 560px; margin: 0 auto;
-            background: rgba(255,255,255,.1);
-            border: 1.5px solid rgba(255,255,255,.2);
+            background: rgba(255,255,255,.14);
+            border: 1.5px solid rgba(255,255,255,.24);
             border-radius: 10px; overflow: hidden;
+            box-shadow: 0 12px 30px rgba(0,0,0,.18);
         }
         .search-input {
             flex: 1; background: transparent; border: none; outline: none;
@@ -98,12 +112,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $ack_no !== '') {
         }
         .search-input::placeholder { color: rgba(255,255,255,.45); }
         .search-btn {
-            background: #1a56db; border: none; padding: 13px 24px;
+            background: #0f766e; border: none; padding: 13px 24px;
             color: #fff; font-weight: 700; font-size: .88rem;
             cursor: pointer; display: flex; align-items: center; gap: 8px;
             transition: background .2s;
         }
-        .search-btn:hover { background: #1e40af; }
+        .search-btn:hover { background: #0b5f59; }
 
         /* ── Result section ── */
         .result-section { padding: 48px 0 64px; }
@@ -181,10 +195,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $ack_no !== '') {
     <nav class="main-nav navbar navbar-expand-lg">
         <div class="container d-flex align-items-center justify-content-between gap-3">
             <a href="index.php" class="d-flex align-items-center gap-2 text-decoration-none">
-                <div class="nav-logo-icon"><i class="fa-solid fa-id-card"></i></div>
+                <img src="assets/img/mojssam-logo.svg" alt="INSTANT E PAN" class="site-logo">
                 <div class="nav-logo-text">
-                    <strong>PAN Card Services</strong>
-                    <span>QUICK &bull; SECURE &bull; RELIABLE</span>
+                    <strong>INSTANT E PAN</strong>
+                    <span>PAN Card Services</span>
                 </div>
             </a>
             <button class="navbar-toggler border-0 d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">

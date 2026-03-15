@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>New PAN Card Application | PAN Card Services</title>
+    <title>New PAN Card Application | INSTANT E PAN</title>
     <meta name="description" content="Apply for a new PAN card online. Fill in your application details quickly and securely.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -43,47 +43,61 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <style>
         *, *::before, *::after { box-sizing: border-box; }
+        html {
+            scrollbar-gutter: stable;
+        }
+        @supports not (scrollbar-gutter: stable) {
+            html { overflow-y: auto; }
+        }
         body {
             font-family: 'Inter', sans-serif;
-            background: #f0f4fa;
+            background: #f5fbfd;
             margin: 0;
             color: #1e293b;
+            overflow-x: hidden;
         }
 
         /* ── Sticky Header ── */
-        .sticky-header { position: sticky; top: 0; z-index: 1050; }
+        .sticky-header { position: sticky; top: 0; z-index: 1050; left: 0; right: 0; }
+        .top-bar .container, .main-nav .container { max-width: 1080px; }
         .top-bar {
-            background: #0a1830; padding: 7px 0;
+            background: linear-gradient(90deg, #0d223d 0%, #183556 100%); padding: 5px 0;
             font-size: .78rem; color: rgba(255,255,255,.55);
         }
         .top-bar a { color: rgba(255,255,255,.55); text-decoration: none; }
         .top-bar a:hover { color: #fff; }
         .top-bar strong { color: rgba(255,255,255,.85); }
         .main-nav {
-            background: #fff; padding: 10px 0;
-            box-shadow: 0 1px 0 #e2e8f0, 0 2px 12px rgba(0,0,0,.06);
+            background: rgba(255,255,255,.93); padding: 6px 0;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 1px 0 #e2e8f0, 0 8px 18px rgba(16,36,61,.07);
         }
-        .nav-logo-icon {
-            width: 38px; height: 38px;
-            background: linear-gradient(135deg,#f97316 0%,#f59e0b 100%);
-            border-radius: 9px; display: flex; align-items: center; justify-content: center;
+        .site-logo {
+            width: 60px; height: 60px;
+            object-fit: contain; flex-shrink: 0;
+            filter: drop-shadow(0 6px 14px rgba(15,118,110,.15));
         }
-        .nav-logo-icon i { color: #fff; font-size: 1rem; }
-        .nav-logo-text strong { font-size: .92rem; color: #0b1f40; font-weight: 700; display: block; line-height: 1.2; }
-        .nav-logo-text span { font-size: .58rem; letter-spacing: .09em; color: #94a3b8; font-weight: 500; }
-        .main-nav .nav-link { color: #475569; font-weight: 500; font-size: .875rem; padding: 7px 13px; border-radius: 7px; transition: background .15s, color .15s; text-decoration: none; }
-        .main-nav .nav-link:hover { background: #eff6ff; color: #1a56db; }
-        .nav-link-active { background: #1a56db !important; color: #fff !important; }
+        .nav-logo-text strong { font-size: .92rem; color: #10243d; font-weight: 800; display: block; line-height: 1.2; }
+        .nav-logo-text span { font-size: .58rem; letter-spacing: .09em; color: #7f91a8; font-weight: 600; text-transform: uppercase; }
+        .main-nav .nav-link { color: #405169; font-weight: 600; font-size: .875rem; padding: 7px 13px; border-radius: 7px; transition: background .15s, color .15s; text-decoration: none; }
+        .main-nav .nav-link:hover { background: #e8f8f6; color: #0f766e; }
+        .nav-link-active { background: #0f766e !important; color: #fff !important; }
         .btn-get-started {
-            background: #1a56db; color: #fff !important; padding: 8px 18px; border-radius: 8px;
+            background: #0f766e; color: #fff !important; padding: 8px 18px; border-radius: 8px;
             font-weight: 600; font-size: .875rem; text-decoration: none;
-            display: inline-flex; align-items: center; gap: 5px; transition: background .2s;
+            display: inline-flex; align-items: center; gap: 5px; transition: background .2s, transform .2s;
+            box-shadow: 0 8px 20px rgba(15,118,110,.28);
         }
-        .btn-get-started:hover { background: #1e40af; }
+        .btn-get-started:hover { background: #0b5f59; transform: translateY(-1px); }
+        @media (max-width: 576px) {
+            .site-logo { width: 46px; height: 46px; }
+            .nav-logo-text strong { font-size: .85rem; }
+            .nav-logo-text span { display: none; }
+        }
 
         /* ── Page Header Banner ── */
         .page-banner {
-            background: linear-gradient(135deg, #0b1f40 0%, #1a56db 100%);
+            background: linear-gradient(132deg, #0d223d 0%, #123659 45%, #0f766e 100%);
             padding: 22px 0;
             border-bottom: 3px solid #f97316;
         }
@@ -103,15 +117,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         /* ── Form Card ── */
         .form-card {
             background: #fff;
-            border-radius: 12px;
-            border: 1px solid #dde5f0;
+            border-radius: 16px;
+            border: 1px solid #d8e5ef;
             padding: 28px 28px 24px;
-            box-shadow: 0 2px 16px rgba(0,0,0,.06);
+            box-shadow: 0 16px 34px rgba(16,36,61,.09);
         }
         .form-card-title {
             font-size: 1.1rem;
             font-weight: 800;
-            color: #1a56db;
+            color: #0f766e;
             margin-bottom: 4px;
         }
         .form-card-subtitle {
@@ -162,14 +176,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             font-family: 'Inter', sans-serif;
         }
         .pan-input:focus, .pan-select:focus {
-            border-color: #1a56db;
-            box-shadow: 0 0 0 3px rgba(26,86,219,.1);
+            border-color: #0f766e;
+            box-shadow: 0 0 0 3px rgba(15,118,110,.1);
         }
         .pan-select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24'%3E%3Cpath fill='%2364748b' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 36px; cursor: pointer; }
 
         /* ── Submit Button ── */
         .btn-submit {
-            background: #e03131;
+            background: linear-gradient(135deg,#0f766e,#14b8a6);
             color: #fff;
             border: none;
             padding: 11px 36px;
@@ -182,7 +196,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             align-items: center;
             gap: 8px;
         }
-        .btn-submit:hover { background: #c92a2a; transform: translateY(-1px); }
+        .btn-submit:hover { filter: brightness(1.06); transform: translateY(-1px); }
 
         /* ── Instructions Card ── */
         .instr-card {
@@ -258,10 +272,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <nav class="main-nav navbar navbar-expand-lg">
         <div class="container d-flex align-items-center justify-content-between gap-3">
             <a href="index.php" class="d-flex align-items-center gap-2 text-decoration-none flex-shrink-0">
-                <div class="nav-logo-icon"><i class="fa-solid fa-id-card"></i></div>
+                <img src="assets/img/mojssam-logo.svg" alt="INSTANT E PAN" class="site-logo">
                 <div class="nav-logo-text">
-                    <strong>PAN Card Services</strong>
-                    <span>QUICK &bull; SECURE &bull; RELIABLE</span>
+                    <strong>INSTANT E PAN</strong>
+                    <span>PAN Card Services</span>
                 </div>
             </a>
             <button class="navbar-toggler border-0 d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">

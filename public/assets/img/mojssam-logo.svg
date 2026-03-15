@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 140" role="img" aria-labelledby="title desc">
+  <title id="title">Mojssam Digital Point Logo</title>
+  <desc id="desc">Stylized blue and orange M mark with Mojssam Digital Point text.</desc>
+  <defs>
+    <linearGradient id="gBlue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#32d4ff"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <linearGradient id="gOrange" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffd54a"/>
+      <stop offset="50%" stop-color="#ff9a1f"/>
+      <stop offset="100%" stop-color="#f05a00"/>
+    </linearGradient>
+    <linearGradient id="gText" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e3a8a"/>
+    </linearGradient>
+  </defs>
+
+  <g transform="translate(10,8)">
+    <path d="M48 84 L126 12 L170 84 L138 84 L110 38 L72 84 Z" fill="url(#gBlue)"/>
+    <path d="M162 84 L228 12 L304 84 L268 84 L228 38 L192 84 Z" fill="url(#gOrange)"/>
+    <path d="M8 90 C84 45, 190 32, 324 64" fill="none" stroke="url(#gOrange)" stroke-width="14" stroke-linecap="round"/>
+    <path d="M332 40 L344 28 L356 40 L344 52 Z" fill="#22d3ee"/>
+    <path d="M350 30 L360 20 L370 30 L360 40 Z" fill="#38bdf8"/>
+    <path d="M364 40 L373 31 L382 40 L373 49 Z" fill="#60a5fa"/>
+  </g>
+
+  <g transform="translate(12,102)">
+    <text x="0" y="0" font-family="Segoe UI, Arial, sans-serif" font-size="52" font-weight="800" font-style="italic" fill="url(#gText)">Mojssam</text>
+    <text x="2" y="26" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="5" fill="#334155">DIGITAL POINT</text>
+  </g>
+</svg>

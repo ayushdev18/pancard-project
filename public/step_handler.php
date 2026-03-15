@@ -33,6 +33,16 @@ function jsonOk(array $extra = []): void {
     exit;
 }
 
+function buildPanApiCallbackUrl(): string {
+    if (!empty($_ENV['PAN_API_CALLBACK_URL'])) {
+        return trim($_ENV['PAN_API_CALLBACK_URL']);
+    }
+    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+    $host   = $_SERVER['HTTP_HOST'] ?? 'localhost';
+    $dir    = rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? '/public/step_handler.php'), '/\\');
+    return $scheme . '://' . $host . $dir . '/pan_api_callback.php';
+}
+
 // ── Route ────────────────────────────────────────────────────────
 $action = $_POST['action'] ?? '';
 
@@ -80,7 +90,9 @@ function saveStep(): void {
             $allowed = [
                 'Apply New PAN Card', 'PAN Card Correction',
                 'Duplicate PAN Card', 'Lost / Damaged PAN',
-                'Minor to Major PAN', 'PAN After Marriage', 'PAN 2.0 with QR'
+                'Minor to Major PAN', 'PAN After Marriage', 'PAN 2.0 with QR',
+                'Below 18 Years Old', 'Hindu Undivided Family', 'Partnership Firm',
+                'Limited Liability Partnership Firm', 'Trust', 'Co-Operative Society', 'Association'
             ];
             if (!in_array($service, $allowed, true)) {
                 jsonError('Please select a valid service type.');
@@ -93,6 +105,38 @@ function saveStep(): void {
             $service = $form['service_type'] ?? '';
             if ($service === 'Apply New PAN Card') {
                 // Skip — no data needed
+            } elseif ($service === 'Below 18 Years Old') {
+                $gname = strip_tags(trim($_POST['guardian_name'] ?? ''));
+                $grel  = strip_tags(trim($_POST['guardian_relation'] ?? ''));
+                $gpan  = strtoupper(trim($_POST['guardian_pan'] ?? ''));
+                if ($gname === '') jsonError('Guardian name is required.');
+                if ($grel === '') jsonError('Guardian relation is required.');
+                if (!preg_match('/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/', $gpan)) {
+                    jsonError('Enter a valid 10-character Guardian PAN number.');
+                }
+                $form['guardian_name'] = $gname;
+                $form['guardian_relation'] = $grel;
+                $form['guardian_pan'] = $gpan;
+            } elseif (in_array($service, ['Hindu Undivided Family', 'Partnership Firm', 'Limited Liability Partnership Firm', 'Trust', 'Co-Operative Society', 'Association'], true)) {
+                $orgName  = strip_tags(trim($_POST['org_name'] ?? ''));
+                $orgRegNo = strip_tags(trim($_POST['org_reg_no'] ?? ''));
+                $orgDate  = trim($_POST['org_incorp_date'] ?? '');
+                $signName = strip_tags(trim($_POST['auth_signatory_name'] ?? ''));
+                $signPan  = strtoupper(trim($_POST['auth_signatory_pan'] ?? ''));
+
+                if ($orgName === '') jsonError('Organisation name is required.');
+                if ($orgRegNo === '') jsonError('Registration number is required.');
+                if ($orgDate === '') jsonError('Incorporation/formation date is required.');
+                if ($signName === '') jsonError('Authorized signatory name is required.');
+                if (!preg_match('/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/', $signPan)) {
+                    jsonError('Enter a valid 10-character PAN for authorized signatory.');
+                }
+
+                $form['organization_name'] = $orgName;
+                $form['organization_reg_no'] = $orgRegNo;
+                $form['organization_incorp_date'] = $orgDate;
+                $form['authorized_signatory'] = $signName;
+                $form['authorized_pan'] = $signPan;
             } elseif ($service === 'PAN Card Correction') {
                 $pan = strtoupper(trim($_POST['existing_pan'] ?? ''));
                 if (!preg_match('/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/', $pan)) {
@@ -241,6 +285,15 @@ function handleDocumentUploads(array &$form): void {
         $uploads['photo']          = ['types' => $imageTypes, 'required' => true,  'prefix' => 'photo_'];
         $uploads['aadhaar_file']   = ['types' => $docTypes,   'required' => true,  'prefix' => 'aadh_'];
         $uploads['signature_file'] = ['types' => $imageTypes, 'required' => true,  'prefix' => 'sig_'];
+    } elseif ($service === 'Below 18 Years Old') {
+        $uploads['photo']             = ['types' => $imageTypes, 'required' => true,  'prefix' => 'photo_'];
+        $uploads['signature_file']    = ['types' => $imageTypes, 'required' => true,  'prefix' => 'sig_'];
+        $uploads['birth_certificate'] = ['types' => $docTypes,   'required' => true,  'prefix' => 'birth_'];
+        $uploads['guardian_aadhaar']  = ['types' => $docTypes,   'required' => true,  'prefix' => 'gaadh_'];
+    } elseif (in_array($service, ['Hindu Undivided Family', 'Partnership Firm', 'Limited Liability Partnership Firm', 'Trust', 'Co-Operative Society', 'Association'], true)) {
+        $uploads['id_proof']       = ['types' => $docTypes,   'required' => true,  'prefix' => 'id_'];
+        $uploads['address_proof']  = ['types' => $docTypes,   'required' => true,  'prefix' => 'addr_'];
+        $uploads['supporting_doc'] = ['types' => $docTypes,   'required' => true,  'prefix' => 'supp_'];
     } elseif ($service === 'PAN Card Correction') {
         $uploads['pan_copy_file']  = ['types' => $docTypes,   'required' => true,  'prefix' => 'pan_'];
         $uploads['id_proof']       = ['types' => $docTypes,   'required' => true,  'prefix' => 'id_'];
@@ -265,7 +318,7 @@ function handleDocumentUploads(array &$form): void {
         $uploads['marriage_certificate']= ['types' => $docTypes,   'required' => true,  'prefix' => 'marr_'];
         $uploads['id_proof']       = ['types' => $docTypes,   'required' => true,  'prefix' => 'id_'];
         $uploads['pan_copy_file']  = ['types' => $docTypes,   'required' => false, 'prefix' => 'pan_'];
-    } elseif ($service === 'PAN 2.0 with QR Code') {
+    } elseif ($service === 'PAN 2.0 with QR') {
         $uploads['photo']          = ['types' => $imageTypes, 'required' => true,  'prefix' => 'photo_'];
         $uploads['signature_file'] = ['types' => $imageTypes, 'required' => true,  'prefix' => 'sig_'];
         $uploads['id_proof']       = ['types' => $docTypes,   'required' => true,  'prefix' => 'id_'];
@@ -345,10 +398,11 @@ function finalSubmit(): void {
         }
     }
 
-    // Determine service track (all services now manual/db_track per user request)
-    $apiTrackServices = [];
+    // Determine service track (Instant PAN API only for configured instant services)
+    $apiTrackServices = ['Apply New PAN Card', 'PAN Card Correction'];
     $serviceType      = $form['service_type'] ?? '';
-    $isApiTrack       = in_array($serviceType, $apiTrackServices, true);
+    $requestedTrack   = $form['service_track'] ?? ($_SESSION['pre_pan']['service_track'] ?? '');
+    $isApiTrack       = ($requestedTrack === 'api_track') && in_array($serviceType, $apiTrackServices, true);
     $form['service_track'] = $isApiTrack ? 'api_track' : 'db_track';
 
     // Validate payment for API track
@@ -412,18 +466,18 @@ function finalSubmit(): void {
             error_log('PdfService error: ' . $pdfErr->getMessage());
         }
 
-        // ── API TRACK: Call PAN API ────────────────────────────
+        // ── API TRACK: Build encrypted redirect payload for PAN portal ─────────
         if ($isApiTrack) {
             $panApi    = new PanApiService();
-            $apiResult = $panApi->submit($form);
+            $apiResult = $panApi->submit($form, buildPanApiCallbackUrl());
 
             if ($apiResult['success']) {
-                // Update DB with API result
+                // Save outbound API transaction mapping (AgentTid) before redirect
                 $model->updateApiResult($insertId, [
-                    'api_status'   => 'Submitted',
-                    'api_ack_no'   => $apiResult['ack_no'],
+                    'api_status'     => 'Submitted',
+                    'api_agent_tid'  => $apiResult['agent_tid'] ?? '',
                     'pan_portal_url' => $apiResult['portal_url'],
-                    'status'       => 'Completed',
+                    'status'         => 'Under Review',
                 ]);
 
                 // Clear sessions
@@ -431,22 +485,23 @@ function finalSubmit(): void {
                       $_SESSION['payment_status'], $_SESSION['payment_txn_id']);
 
                 jsonOk([
-                    'track'        => 'api_track',
-                    'ack_no'       => $ackNo,
-                    'api_ack_no'   => $apiResult['ack_no'],
-                    'portal_url'   => $apiResult['portal_url'],
-                    'message'      => 'Application submitted to PAN portal successfully!',
-                    'payment_txn'  => $form['payment_txn_id'] ?? '',
+                    'track'          => 'api_track',
+                    'ack_no'         => $ackNo,
+                    'portal_url'     => $apiResult['portal_url'],
+                    'portal_payload' => $apiResult['request_data'],
+                    'agent_tid'      => $apiResult['agent_tid'] ?? '',
+                    'message'        => 'Payment verified. Redirecting to PAN portal...',
+                    'payment_txn'    => $form['payment_txn_id'] ?? '',
                 ]);
             } else {
-                // API failed — update DB status
+                // API payload generation failed — keep app saved for retry
                 $model->updateApiResult($insertId, [
                     'api_status' => 'Failed',
                     'status'     => 'Under Review',
                 ]);
 
-                jsonError('Application saved but PAN API submission failed: ' . $apiResult['message'] .
-                          ' Your ACK No: ' . $ackNo . '. Admin will retry.', 500);
+                jsonError('Application saved, but instant portal redirect failed: ' . $apiResult['message'] .
+                          ' Your ACK No: ' . $ackNo . '. Please contact support.', 500);
             }
         }
 
@@ -454,7 +509,8 @@ function finalSubmit(): void {
         $pdfUrl = 'view_pan_form.php?id=' . $insertId;
 
         // Clear sessions
-        unset($_SESSION['pan_form']);
+        unset($_SESSION['pan_form'], $_SESSION['pre_pan'],
+              $_SESSION['payment_status'], $_SESSION['payment_txn_id']);
 
         jsonOk([
             'track'    => 'db_track',

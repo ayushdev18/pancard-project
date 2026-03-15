@@ -14,6 +14,32 @@ $csrfToken = $_SESSION['csrf_token'];
 
 // Pre-fill from session if user navigated back
 $form = $_SESSION['pan_form'] ?? [];
+$paymentDoneFlag = (($_SESSION['payment_status'] ?? '') === 'Success') ? '1' : '0';
+
+// Optional service preselect from landing links
+if (empty($form['service_type'])) {
+    $serviceSlug = trim((string)($_GET['service'] ?? ''));
+    $serviceMap = [
+        'new'          => 'Apply New PAN Card',
+        'correction'   => 'PAN Card Correction',
+        'duplicate'    => 'Duplicate PAN Card',
+        'lost'         => 'Lost / Damaged PAN',
+        'damaged'      => 'Lost / Damaged PAN',
+        'minor_major'  => 'Minor to Major PAN',
+        'marriage'     => 'PAN After Marriage',
+        'pan20'        => 'PAN 2.0 with QR',
+        'new_minor'    => 'Below 18 Years Old',
+        'huf'          => 'Hindu Undivided Family',
+        'firm'         => 'Partnership Firm',
+        'llp'          => 'Limited Liability Partnership Firm',
+        'trust'        => 'Trust',
+        'cooperative'  => 'Co-Operative Society',
+        'association'  => 'Association',
+    ];
+    if (isset($serviceMap[$serviceSlug])) {
+        $form['service_type'] = $serviceMap[$serviceSlug];
+    }
+}
 
 // Indian states list
 $states = [
@@ -31,7 +57,7 @@ $states = [
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Apply for PAN Card | PAN Card Services</title>
+    <title>Apply for PAN Card | INSTANT E PAN</title>
     <meta name="description" content="Apply online for PAN Card — New, Correction, Duplicate, and more. Fast secure government-style 8-step application.">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -39,11 +65,18 @@ $states = [
     <link rel="stylesheet" href="assets/css/style.css">
     <link rel="stylesheet" href="assets/css/wizard.css">
     <style>
+        html {
+            scrollbar-gutter: stable;
+        }
+        @supports not (scrollbar-gutter: stable) {
+            html { overflow-y: auto; }
+        }
         /* ── Sticky Header ── */
-        .sticky-header { position: sticky; top: 0; z-index: 1050; }
+        .sticky-header { position: sticky; top: 0; z-index: 1050; left: 0; right: 0; }
+        .top-bar .container, .main-nav .container { max-width: 1080px; }
 
         .top-bar {
-            background: #0a1830; padding: 7px 0;
+            background: linear-gradient(90deg, #0d223d 0%, #183556 100%); padding: 5px 0;
             font-size: .78rem; color: rgba(255,255,255,.55);
         }
         .top-bar a { color: rgba(255,255,255,.55); text-decoration: none; }
@@ -51,29 +84,35 @@ $states = [
         .top-bar strong { color: rgba(255,255,255,.85); }
 
         .main-nav {
-            background: #fff; padding: 10px 0;
-            box-shadow: 0 1px 0 #e2e8f0, 0 2px 12px rgba(0,0,0,.06);
+            background: rgba(255,255,255,.93); padding: 6px 0;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 1px 0 #e2e8f0, 0 8px 18px rgba(16,36,61,.07);
         }
-        .nav-logo-icon {
-            width: 38px; height: 38px;
-            background: linear-gradient(135deg,#f97316 0%,#f59e0b 100%);
-            border-radius: 9px; display: flex; align-items: center; justify-content: center;
+        .site-logo {
+            width: 60px; height: 60px;
+            object-fit: contain; flex-shrink: 0;
+            filter: drop-shadow(0 6px 14px rgba(15,118,110,.15));
         }
-        .nav-logo-icon i { color: #fff; font-size: 1rem; }
-        .nav-logo-text strong { font-size: .92rem; color: #0b1f40; font-weight: 700; display: block; line-height: 1.2; }
-        .nav-logo-text span { font-size: .58rem; letter-spacing: .09em; color: #94a3b8; font-weight: 500; }
-        .main-nav .nav-link { color: #475569; font-weight: 500; font-size: .875rem; padding: 7px 13px; border-radius: 7px; transition: background .15s, color .15s; text-decoration: none; }
-        .main-nav .nav-link:hover { background: #eff6ff; color: #1a56db; }
-        .nav-link-active { background: #1a56db !important; color: #fff !important; }
+        .nav-logo-text strong { font-size: .92rem; color: #10243d; font-weight: 800; display: block; line-height: 1.2; }
+        .nav-logo-text span { font-size: .58rem; letter-spacing: .09em; color: #7f91a8; font-weight: 600; text-transform: uppercase; }
+        .main-nav .nav-link { color: #405169; font-weight: 600; font-size: .875rem; padding: 7px 13px; border-radius: 7px; transition: background .15s, color .15s; text-decoration: none; }
+        .main-nav .nav-link:hover { background: #e8f8f6; color: #0f766e; }
+        .nav-link-active { background: #0f766e !important; color: #fff !important; }
         .btn-get-started {
-            background: #1a56db; color: #fff !important; padding: 8px 18px; border-radius: 8px;
+            background: #0f766e; color: #fff !important; padding: 8px 18px; border-radius: 8px;
             font-weight: 600; font-size: .875rem; text-decoration: none;
-            display: inline-flex; align-items: center; gap: 5px; transition: background .2s;
+            display: inline-flex; align-items: center; gap: 5px; transition: background .2s, transform .2s;
+            box-shadow: 0 8px 20px rgba(15,118,110,.28);
         }
-        .btn-get-started:hover { background: #1e40af; }
+        .btn-get-started:hover { background: #0b5f59; transform: translateY(-1px); }
+        @media (max-width: 576px) {
+            .site-logo { width: 46px; height: 46px; }
+            .nav-logo-text strong { font-size: .85rem; }
+            .nav-logo-text span { display: none; }
+        }
     </style>
 </head>
-<body class="apply-page">
+<body class="apply-page" data-payment-done="<?= $paymentDoneFlag ?>">
 
 <!-- ══ STICKY HEADER ══ -->
 <div class="sticky-header">
@@ -86,10 +125,10 @@ $states = [
     <nav class="main-nav navbar navbar-expand-lg">
         <div class="container d-flex align-items-center justify-content-between gap-3">
             <a href="index.php" class="d-flex align-items-center gap-2 text-decoration-none">
-                <div class="nav-logo-icon"><i class="fa-solid fa-id-card"></i></div>
+                <img src="assets/img/mojssam-logo.svg" alt="INSTANT E PAN" class="site-logo">
                 <div class="nav-logo-text">
-                    <strong>PAN Card Services</strong>
-                    <span>QUICK &bull; SECURE &bull; RELIABLE</span>
+                    <strong>INSTANT E PAN</strong>
+                    <span>PAN Card Services</span>
                 </div>
             </a>
             <button class="navbar-toggler border-0 d-lg-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
@@ -162,6 +201,13 @@ $states = [
                         <?php
                         $services = [
                             ['val'=>'Apply New PAN Card',   'icon'=>'fa-id-card',              'label'=>'Apply New PAN Card',   'desc'=>'First-time PAN application'],
+                            ['val'=>'Below 18 Years Old',   'icon'=>'fa-child-reaching',       'label'=>'Below 18 Years Old',   'desc'=>'New Minor PAN Card'],
+                            ['val'=>'Hindu Undivided Family','icon'=>'fa-people-group',         'label'=>'Hindu Undivided Family','desc'=>'New HUF PAN Card'],
+                            ['val'=>'Partnership Firm',      'icon'=>'fa-handshake',            'label'=>'Partnership Firm',      'desc'=>'New Firm PAN Card'],
+                            ['val'=>'Limited Liability Partnership Firm','icon'=>'fa-city',      'label'=>'Limited Liability Partnership Firm', 'desc'=>'New LLP PAN Card'],
+                            ['val'=>'Trust',                 'icon'=>'fa-hands-holding-circle', 'label'=>'Trust',                 'desc'=>'New Trust PAN Card'],
+                            ['val'=>'Co-Operative Society',  'icon'=>'fa-hand-holding-heart',   'label'=>'Co-Operative Society',  'desc'=>'New PAN Card'],
+                            ['val'=>'Association',           'icon'=>'fa-users',                'label'=>'Association',           'desc'=>'New PAN Card'],
                             ['val'=>'PAN Card Correction',  'icon'=>'fa-pen-to-square',        'label'=>'PAN Card Correction',  'desc'=>'Update existing PAN details'],
                             ['val'=>'Duplicate PAN Card',   'icon'=>'fa-copy',                 'label'=>'Duplicate PAN Card',   'desc'=>'Reprint existing PAN'],
                             ['val'=>'Lost / Damaged PAN',   'icon'=>'fa-triangle-exclamation', 'label'=>'Lost / Damaged PAN',   'desc'=>'Replace lost card'],
