@@ -47,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'pincode'         => '',
         'ack_no'          => $ackNo,
         'payment_status'  => 'Success',
-        'payment_txn_id'  => 'DIRECT_API',
+        'payment_txn_id'  => $_POST['payment_txn_id'] ?? 'DIRECT_API',
     ];
 
     try {
@@ -626,8 +626,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
-document.getElementById('correctionForm').addEventListener('submit', function(e) {
+document.getElementById('correctionForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
     const fields = ['app_type', 'pan_number', 'category', 'pan_type', 'full_name', 'dob', 'mobile', 'email'];
     let valid = true;
     fields.forEach(id => {
@@ -636,26 +639,87 @@ document.getElementById('correctionForm').addEventListener('submit', function(e)
         else if (el) el.style.borderColor = '#cbd5e1';
     });
 
-    // PAN Number format: 5 letters, 4 digits, 1 letter
     const pan = document.getElementById('pan_number').value.trim().toUpperCase();
     if (pan && !/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(pan)) {
-        document.getElementById('pan_number').style.borderColor = '#ef4444';
-        valid = false;
+        document.getElementById('pan_number').style.borderColor = '#ef4444'; valid = false;
     }
-
-    // Mobile: 10 digits
     const mob = document.getElementById('mobile').value.trim();
     if (mob && !/^\d{10}$/.test(mob)) {
-        document.getElementById('mobile').style.borderColor = '#ef4444';
-        valid = false;
+        document.getElementById('mobile').style.borderColor = '#ef4444'; valid = false;
     }
 
+    const err = document.getElementById('formError');
     if (!valid) {
-        e.preventDefault();
-        const err = document.getElementById('formError');
         err.textContent = 'Please fill all required fields correctly. PAN format: ABCDE1234F';
         err.classList.remove('d-none');
         err.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+    }
+    err.classList.add('d-none');
+
+    const btn  = document.querySelector('.btn-submit');
+    const origHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>Processing...';
+
+    try {
+        // Step 1: Create Razorpay order (₹107)
+        const fd = new FormData();
+        fd.append('csrf_token', document.querySelector('input[name="csrf_token"]').value);
+        fd.append('amount_override', 10700); // 107 * 100 paise
+
+        const res   = await fetch('razorpay_order.php', { method: 'POST', body: fd });
+        const order = await res.json();
+        if (order.status !== 'ok') throw new Error(order.message || 'Order creation failed.');
+
+        // Step 2: Open Razorpay popup
+        const formEl = document.getElementById('correctionForm');
+        const rzp = new Razorpay({
+            key: order.key_id,
+            amount: order.amount,
+            currency: 'INR',
+            name: 'INSTANT E PAN',
+            description: 'PAN Correction – ₹107',
+            order_id: order.order_id,
+            prefill: {
+                name:    document.getElementById('full_name').value,
+                email:   document.getElementById('email').value,
+                contact: '91' + document.getElementById('mobile').value
+            },
+            theme: { color: '#0f766e' },
+            handler: async function(response) {
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>Verifying...';
+
+                // Step 3: Verify signature
+                const vfd = new FormData();
+                vfd.append('csrf_token', document.querySelector('input[name="csrf_token"]').value);
+                vfd.append('razorpay_order_id',  response.razorpay_order_id);
+                vfd.append('razorpay_payment_id', response.razorpay_payment_id);
+                vfd.append('razorpay_signature',  response.razorpay_signature);
+
+                const vres  = await fetch('razorpay_verify.php', { method: 'POST', body: vfd });
+                const vdata = await vres.json();
+
+                if (vdata.status === 'ok') {
+                    // Step 4: Attach payment ID & submit → triggers API call
+                    const inp = document.createElement('input');
+                    inp.type = 'hidden'; inp.name = 'payment_txn_id';
+                    inp.value = response.razorpay_payment_id;
+                    formEl.appendChild(inp);
+                    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>Redirecting...';
+                    formEl.submit();
+                } else {
+                    alert(vdata.message || 'Payment verification failed.');
+                    btn.disabled = false; btn.innerHTML = origHtml;
+                }
+            },
+            modal: { ondismiss: () => { btn.disabled = false; btn.innerHTML = origHtml; } }
+        });
+        rzp.open();
+
+    } catch(ex) {
+        alert(ex.message || 'Payment gateway error. Please try again.');
+        btn.disabled = false; btn.innerHTML = origHtml;
     }
 });
 
@@ -666,7 +730,6 @@ document.getElementById('pan_number').addEventListener('input', function() {
     document.getElementById('formError').classList.add('d-none');
 });
 
-// Clear red borders
 document.querySelectorAll('.pan-input, .pan-select').forEach(el => {
     el.addEventListener('input', function() {
         this.style.borderColor = '#cbd5e1';

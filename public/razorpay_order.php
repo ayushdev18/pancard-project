@@ -44,8 +44,14 @@ if (isset($serviceFees[$selectedService])) {
     $fee = $serviceFees[$selectedService];
 }
 
-// Amount in paisa
-$amountPaisa = $fee * 100;
+// Allow caller to override amount (e.g., instant PAN pages hardcode ₹107)
+if (!empty($_POST['amount_override']) && (int)$_POST['amount_override'] > 0) {
+    $amountPaisa = (int)$_POST['amount_override'];
+    $fee = (int)($amountPaisa / 100);
+} else {
+    // Amount in paisa
+    $amountPaisa = $fee * 100;
+}
 
 // Receipt ID from session (not stored yet, just a temp ref)
 $receipt = 'rcpt_' . time() . '_' . substr(bin2hex(random_bytes(4)), 0, 8);
