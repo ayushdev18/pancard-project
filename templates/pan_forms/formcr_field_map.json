@@ -1,0 +1,406 @@
+{
+  "template": "templates/pan_forms/FormCR.pdf",
+  "page_height": 841.89,
+  "fields": [
+    {
+      "type": "image",
+      "source": "photo_path",
+      "x": 27.98,
+      "y": 19.56,
+      "width": 85.29,
+      "height": 99.21,
+      "fit": "fill"
+    },
+    {
+      "type": "image",
+      "source": "photo_path",
+      "x": 488.84,
+      "y": 19.56,
+      "width": 85.29,
+      "height": 99.21,
+      "fit": "fill"
+    },
+    {
+      "type": "image",
+      "source": "signature_path",
+      "x": 403.8,
+      "y": 118.79,
+      "width": 170.58,
+      "height": 50.51,
+      "fit": "contain"
+    },
+    {
+      "type": "pan_boxes",
+      "source": "existing_pan",
+      "x": 229.86,
+      "y": 84.01,
+      "box_width": 14.17,
+      "box_height": 13.67,
+      "font": "TT0",
+      "font_size": 9
+    },
+    {
+      "type": "checkbox",
+      "source": "title_shri",
+      "x": 195.78,
+      "y": 160.71,
+      "font": "TT0",
+      "font_size": 8
+    },
+    {
+      "type": "checkbox",
+      "source": "title_smt",
+      "x": 244.43,
+      "y": 160.71,
+      "font": "TT0",
+      "font_size": 8
+    },
+    {
+      "type": "checkbox",
+      "source": "title_kumari",
+      "x": 290.87,
+      "y": 160.71,
+      "font": "TT0",
+      "font_size": 8
+    },
+    {
+      "type": "checkbox",
+      "source": "title_ms",
+      "x": 351.91,
+      "y": 160.71,
+      "font": "TT0",
+      "font_size": 8
+    },
+    {
+      "type": "char_boxes",
+      "source": "name_last",
+      "x": 144.07,
+      "y": 177.96,
+      "count": 25,
+      "box_width": 12.76,
+      "box_height": 12.26,
+      "font": "TT0",
+      "font_size": 8
+    },
+    {
+      "type": "char_boxes",
+      "source": "name_first",
+      "x": 144.07,
+      "y": 190.72,
+      "count": 25,
+      "box_width": 12.76,
+      "box_height": 12.26,
+      "font": "TT0",
+      "font_size": 8
+    },
+    {
+      "type": "char_boxes",
+      "source": "name_middle",
+      "x": 144.07,
+      "y": 203.48,
+      "count": 25,
+      "box_width": 12.76,
+      "box_height": 12.26,
+      "font": "TT0",
+      "font_size": 8
+    },
+    {
+      "type": "char_boxes",
+      "source": "pan_name",
+      "x": 49.25,
+      "y": 228.63,
+      "count": 37,
+      "box_width": 12.76,
+      "box_height": 12.26,
+      "font": "TT0",
+      "font_size": 8
+    },
+    {
+      "type": "char_boxes",
+      "source": "father_last",
+      "x": 144.07,
+      "y": 278.75,
+      "count": 25,
+      "box_width": 12.76,
+      "box_height": 12.26,
+      "font": "TT0",
+      "font_size": 8
+    },
+    {
+      "type": "char_boxes",
+      "source": "father_first",
+      "x": 144.07,
+      "y": 291.51,
+      "count": 25,
+      "box_width": 12.76,
+      "box_height": 12.26,
+      "font": "TT0",
+      "font_size": 8
+    },
+    {
+      "type": "char_boxes",
+      "source": "father_middle",
+      "x": 144.07,
+      "y": 304.26,
+      "count": 25,
+      "box_width": 12.76,
+      "box_height": 12.26,
+      "font": "TT0",
+      "font_size": 8
+    },
+    {
+      "type": "char_boxes",
+      "source": "mother_last",
+      "x": 144.07,
+      "y": 327.76,
+      "count": 25,
+      "box_width": 12.76,
+      "box_height": 12.26,
+      "font": "TT0",
+      "font_size": 8
+    },
+    {
+      "type": "char_boxes",
+      "source": "mother_first",
+      "x": 144.07,
+      "y": 340.51,
+      "count": 25,
+      "box_width": 12.76,
+      "box_height": 12.26,
+      "font": "TT0",
+      "font_size": 8
+    },
+    {
+      "type": "char_boxes",
+      "source": "mother_middle",
+      "x": 144.07,
+      "y": 353.27,
+      "count": 25,
+      "box_width": 12.76,
+      "box_height": 12.26,
+      "font": "TT0",
+      "font_size": 8
+    },
+    {
+      "type": "checkbox",
+      "source": "print_father_name",
+      "x": 318.94,
+      "y": 379.03,
+      "font": "TT0",
+      "font_size": 8
+    },
+    {
+      "type": "checkbox",
+      "source": "print_mother_name",
+      "x": 395.38,
+      "y": 379.03,
+      "font": "TT0",
+      "font_size": 8
+    },
+    {
+      "type": "date_boxes",
+      "source": "dob",
+      "x": 83.27,
+      "y": 415.41,
+      "box_width": 11.34,
+      "box_height": 10.84,
+      "month_offset": 3.0,
+      "year_offset": 6.15,
+      "font": "TT0",
+      "font_size": 8
+    },
+    {
+      "type": "checkbox",
+      "source": "gender_male",
+      "x": 234.72,
+      "y": 427.82,
+      "font": "TT0",
+      "font_size": 8
+    },
+    {
+      "type": "checkbox",
+      "source": "gender_female",
+      "x": 286.87,
+      "y": 427.82,
+      "font": "TT0",
+      "font_size": 8
+    },
+    {
+      "type": "checkbox",
+      "source": "gender_transgender",
+      "x": 353.55,
+      "y": 427.82,
+      "font": "TT0",
+      "font_size": 8
+    },
+    {
+      "type": "text",
+      "source": "flat_no",
+      "x": 228.0,
+      "y": 516.7,
+      "font": "TT1",
+      "font_size": 8
+    },
+    {
+      "type": "text",
+      "source": "premises",
+      "x": 228.0,
+      "y": 530.8,
+      "font": "TT1",
+      "font_size": 8
+    },
+    {
+      "type": "text",
+      "source": "address_line1",
+      "x": 228.0,
+      "y": 544.9,
+      "font": "TT1",
+      "font_size": 8
+    },
+    {
+      "type": "text",
+      "source": "address_line2",
+      "x": 228.0,
+      "y": 559.0,
+      "font": "TT1",
+      "font_size": 8
+    },
+    {
+      "type": "text",
+      "source": "city",
+      "x": 52.0,
+      "y": 581.0,
+      "font": "TT1",
+      "font_size": 8
+    },
+    {
+      "type": "text",
+      "source": "state",
+      "x": 275.0,
+      "y": 581.0,
+      "font": "TT1",
+      "font_size": 8
+    },
+    {
+      "type": "char_boxes",
+      "source": "pincode",
+      "x": 432.5,
+      "y": 572.42,
+      "count": 6,
+      "box_width": 11.34,
+      "box_height": 10.84,
+      "font": "TT0",
+      "font_size": 8
+    },
+    {
+      "type": "text",
+      "source": "country",
+      "x": 500.0,
+      "y": 581.0,
+      "font": "TT1",
+      "font_size": 8
+    },
+    {
+      "type": "char_boxes",
+      "source": "country_code",
+      "x": 97.44,
+      "y": 622.58,
+      "count": 3,
+      "box_width": 12.76,
+      "box_height": 12.26,
+      "font": "TT0",
+      "font_size": 8
+    },
+    {
+      "type": "char_boxes",
+      "source": "mobile",
+      "x": 271.13,
+      "y": 622.58,
+      "count": 10,
+      "box_width": 12.76,
+      "box_height": 12.26,
+      "font": "TT0",
+      "font_size": 8
+    },
+    {
+      "type": "text",
+      "source": "email",
+      "x": 97.5,
+      "y": 646.5,
+      "font": "TT1",
+      "font_size": 7
+    },
+    {
+      "type": "char_boxes",
+      "source": "aadhaar",
+      "x": 49.25,
+      "y": 671.48,
+      "count": 12,
+      "box_width": 11.34,
+      "box_height": 10.84,
+      "font": "TT0",
+      "font_size": 8
+    },
+    {
+      "type": "text",
+      "source": "aadhaar_name",
+      "x": 49.5,
+      "y": 694.0,
+      "font": "TT1",
+      "font_size": 8
+    },
+    {
+      "type": "text",
+      "source": "verification_name",
+      "x": 78.5,
+      "y": 749.5,
+      "font": "TT1",
+      "font_size": 8
+    },
+    {
+      "type": "text",
+      "source": "verification_capacity",
+      "x": 287.0,
+      "y": 749.5,
+      "font": "TT1",
+      "font_size": 8
+    },
+    {
+      "type": "text",
+      "source": "verification_docs",
+      "x": 132.0,
+      "y": 764.0,
+      "font": "TT0",
+      "font_size": 8
+    },
+    {
+      "type": "text",
+      "source": "verification_place",
+      "x": 118.0,
+      "y": 786.5,
+      "font": "TT1",
+      "font_size": 8
+    },
+    {
+      "type": "date_boxes",
+      "source": "verification_date",
+      "x": 110.71,
+      "y": 802.47,
+      "box_width": 14.17,
+      "box_height": 13.67,
+      "month_offset": 2.0,
+      "year_offset": 4.0,
+      "font": "TT0",
+      "font_size": 8
+    },
+    {
+      "type": "image",
+      "source": "signature_path",
+      "x": 404.8,
+      "y": 752.26,
+      "width": 170.58,
+      "height": 49.19,
+      "fit": "contain"
+    }
+  ]
+}

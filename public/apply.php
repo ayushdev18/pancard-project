@@ -460,7 +460,7 @@ $states = [
                         <div class="col-md-4" id="sel_id_proof" style="display:none;">
                             <label class="form-label">Identity Proof <span class="text-danger">*</span></label>
                             <select class="form-select" name="id_proof_type" id="id_proof_type" required>
-                                <option value="">[ Select Document ▼ ]</option>
+                                <option value="">Select Document</option>
                                 <option value="Aadhaar Card" <?= ($form['id_proof_type']??'')=='Aadhaar Card' ? 'selected':'' ?>>Aadhaar Card</option>
                                 <option value="Passport" <?= ($form['id_proof_type']??'')=='Passport' ? 'selected':'' ?>>Passport</option>
                                 <option value="Voter ID Card" <?= ($form['id_proof_type']??'')=='Voter ID Card' ? 'selected':'' ?>>Voter ID Card</option>
@@ -472,7 +472,7 @@ $states = [
                         <div class="col-md-4" id="sel_address_proof" style="display:none;">
                             <label class="form-label">Address Proof <span class="text-danger">*</span></label>
                             <select class="form-select" name="address_proof_type" id="address_proof_type" required>
-                                <option value="">[ Select Document ▼ ]</option>
+                                <option value="">Select Document</option>
                                 <option value="Aadhaar Card" <?= ($form['address_proof_type']??'')=='Aadhaar Card' ? 'selected':'' ?>>Aadhaar Card</option>
                                 <option value="Passport" <?= ($form['address_proof_type']??'')=='Passport' ? 'selected':'' ?>>Passport</option>
                                 <option value="Voter ID Card" <?= ($form['address_proof_type']??'')=='Voter ID Card' ? 'selected':'' ?>>Voter ID Card</option>
@@ -485,7 +485,7 @@ $states = [
                         <div class="col-md-4" id="sel_dob_proof" style="display:none;">
                             <label class="form-label">DOB Proof <span class="text-danger">*</span></label>
                             <select class="form-select" name="dob_proof_type" id="dob_proof_type" required>
-                                <option value="">[ Select Document ▼ ]</option>
+                                <option value="">Select Document</option>
                                 <option value="Aadhaar Card" <?= ($form['dob_proof_type']??'')=='Aadhaar Card' ? 'selected':'' ?>>Aadhaar Card</option>
                                 <option value="Birth Certificate" <?= ($form['dob_proof_type']??'')=='Birth Certificate' ? 'selected':'' ?>>Birth Certificate</option>
                                 <option value="10th Class Marksheet" <?= ($form['dob_proof_type']??'')=='10th Class Marksheet' ? 'selected':'' ?>>10th Class Marksheet</option>
@@ -866,17 +866,17 @@ $states = [
                 <!-- Fee Summary -->
                 <div style="padding:20px 28px;background:#f8fafc;border-bottom:1px solid #e2e8f0;">
                     <div style="display:flex;justify-content:space-between;font-size:.82rem;color:#64748b;margin-bottom:8px;">
-                        <span>Application Fee</span><span>₹93.00</span>
+                        <span>Application Fee</span><span id="modalAppFee">₹93.00</span>
                     </div>
                     <div style="display:flex;justify-content:space-between;font-size:.82rem;color:#64748b;margin-bottom:8px;">
-                        <span>Processing Fee</span><span>₹9.00</span>
+                        <span>Processing Fee</span><span id="modalProcFee">₹9.00</span>
                     </div>
                     <div style="display:flex;justify-content:space-between;font-size:.82rem;color:#64748b;margin-bottom:12px;">
-                        <span>GST (18%)</span><span>₹5.00</span>
+                        <span>GST (18%)</span><span id="modalGstFee">₹5.00</span>
                     </div>
                     <div style="display:flex;justify-content:space-between;align-items:center;background:#eff6ff;border-radius:10px;padding:12px 14px;">
                         <span style="font-weight:700;color:#1e40af;font-size:.9rem;">Total Payable</span>
-                        <span style="font-weight:800;color:#1a56db;font-size:1.3rem;">₹<?= $rzpFee ?>.00</span>
+                        <span id="modalTotalFee" style="font-weight:800;color:#1a56db;font-size:1.3rem;">₹<?= $rzpFee ?>.00</span>
                     </div>
                 </div>
                 <!-- Info + Button -->

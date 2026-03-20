@@ -28,7 +28,23 @@ $keyId     = $_ENV['PAYMENT_GW_KEY']    ?? '';
 $keySecret = $_ENV['PAYMENT_GW_SECRET'] ?? '';
 $fee       = (int)($_ENV['PAYMENT_FEE'] ?? 107);
 
-// Amount in paisa (₹107 = 10700 paisa)
+// Determine dynamic fee based on selected service
+$selectedService = $_SESSION['pan_form']['service_type'] ?? '';
+$serviceFees = [
+    'Apply New PAN Card' => 130,
+    'Below 18 Years Old' => 160,
+    'Hindu Undivided Family' => 249,
+    'Partnership Firm' => 249,
+    'Limited Liability Partnership Firm' => 249,
+    'Trust' => 499,
+    'Co-Operative Society' => 499,
+    'Association' => 499
+];
+if (isset($serviceFees[$selectedService])) {
+    $fee = $serviceFees[$selectedService];
+}
+
+// Amount in paisa
 $amountPaisa = $fee * 100;
 
 // Receipt ID from session (not stored yet, just a temp ref)

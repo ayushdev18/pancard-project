@@ -870,7 +870,7 @@
                 <a href="new-pan-application.php" class="ref-card theme-correction">
                     <div class="ref-card-body">
                         <div class="ref-card-icon">
-                            <i class="fa-solid fa-id-card" style="color:#15803d; font-size: 3.5rem;"></i>
+                            <img src="assets/Icons/icon-individual.png" alt="Individual">
                         </div>
                         <div class="ref-card-title">Individual/Indian Citizen</div>
                         <div class="ref-card-subtitle">New PAN Card</div>
@@ -883,7 +883,7 @@
                 <a href="pan-correction.php" class="ref-card theme-correction">
                     <div class="ref-card-body">
                         <div class="ref-card-icon">
-                            <i class="fa-solid fa-user-tie" style="color:#15803d; font-size: 3.5rem;"></i>
+                            <img src="assets/Icons/young-man.png" alt="Individual">
                         </div>
                         <div class="ref-card-title">Individual/Indian Citizen</div>
                         <div class="ref-card-subtitle">PAN Correction</div>
@@ -901,7 +901,7 @@
                 <a href="apply.php?service=duplicate" class="ref-card theme-reprint">
                     <div class="ref-card-body">
                         <div class="ref-card-icon">
-                            <i class="fa-solid fa-address-card" style="color:#666;"></i>
+                            <img src="assets/Icons/icon-duplicate.png" alt="Duplicate">
                         </div>
                         <div class="ref-card-title">Duplicate, Reprint</div>
                         <div class="ref-card-subtitle">Reissue PAN Card</div>
@@ -914,10 +914,7 @@
                 <a href="apply.php?service=lost" class="ref-card theme-reprint">
                     <div class="ref-card-body">
                         <div class="ref-card-icon">
-                            <span class="fa-stack fa-2x" style="font-size: 1.75em; margin-top:-10px;">
-                              <i class="fa-solid fa-magnifying-glass fa-stack-1x" style="color:#22c55e;"></i>
-                              <i class="fa-solid fa-paw fa-stack-1x" style="color:#666; font-size: 0.45em; top: 10px; position:relative;"></i>
-                            </span>
+                            <img src="assets/Icons/icon-lost.png" alt="Lost">
                         </div>
                         <div class="ref-card-title">Reprint Lost</div>
                         <div class="ref-card-subtitle">PAN Card</div>
@@ -930,10 +927,7 @@
                 <a href="apply.php?service=damaged" class="ref-card theme-reprint">
                     <div class="ref-card-body">
                         <div class="ref-card-icon">
-                            <span class="fa-stack fa-2x" style="font-size: 1.75em; margin-top:-10px;">
-                              <i class="fa-solid fa-credit-card fa-stack-1x" style="color:#3b5998;"></i>
-                              <i class="fa-solid fa-bolt fa-stack-1x" style="color:white; font-size: 0.5em;"></i>
-                            </span>
+                            <img src="assets/Icons/icon-damaged-card.png" alt="Damaged">
                         </div>
                         <div class="ref-card-title">Reprint Damaged</div>
                         <div class="ref-card-subtitle">PAN Card</div>
@@ -951,7 +945,7 @@
                 <a href="apply.php?service=new" class="ref-card theme-new">
                     <div class="ref-card-body">
                         <div class="ref-card-icon">
-                            <i class="fa-solid fa-user-tie" style="color:#8b5a2b; font-size: 3.5rem;"></i>
+                            <img src="assets/Icons/icon-individual.png" alt="Individual">
                         </div>
                         <div class="ref-card-title">Individual/Indian Citizen</div>
                         <div class="ref-card-subtitle">New PAN Card</div>
@@ -964,7 +958,7 @@
                 <a href="apply.php?service=new_minor" class="ref-card theme-new">
                     <div class="ref-card-body">
                         <div class="ref-card-icon">
-                            <i class="fa-solid fa-child-reaching" style="color:#d97706; font-size: 3.5rem;"></i>
+                            <img src="assets/Icons/icon-individual-minor.png" alt="Minor">
                         </div>
                         <div class="ref-card-title">Below 18 Years Old</div>
                         <div class="ref-card-subtitle">New Minor PAN Card</div>
@@ -977,7 +971,7 @@
                 <a href="apply.php?service=huf" class="ref-card theme-new">
                     <div class="ref-card-body">
                         <div class="ref-card-icon">
-                            <i class="fa-solid fa-people-group" style="color:#d97706; font-size: 3.5rem;"></i>
+                            <img src="assets/Icons/icon-family.png" alt="HUF">
                         </div>
                         <div class="ref-card-title">Hindu Undivided Family</div>
                         <div class="ref-card-subtitle">New HUF PAN Card</div>
@@ -990,7 +984,7 @@
                 <a href="apply.php?service=firm" class="ref-card theme-new">
                     <div class="ref-card-body">
                         <div class="ref-card-icon">
-                            <i class="fa-regular fa-handshake" style="color:#10b981; font-size: 3.5rem;"></i>
+                            <img src="assets/Icons/icon-partnership.png" alt="Firm">
                         </div>
                         <div class="ref-card-title">Partnership Firm</div>
                         <div class="ref-card-subtitle">New Firm PAN Card</div>
@@ -1003,7 +997,7 @@
                 <a href="apply.php?service=llp" class="ref-card theme-new">
                     <div class="ref-card-body">
                         <div class="ref-card-icon">
-                            <i class="fa-solid fa-city" style="color:#0ea5e9; font-size: 3.5rem;"></i>
+                            <img src="assets/Icons/icon-company.png" alt="LLP">
                         </div>
                         <div class="ref-card-title">Limited Liability Partnership Firm</div>
                         <div class="ref-card-subtitle">New LLP PAN Card</div>
@@ -1016,7 +1010,7 @@
                 <a href="apply.php?service=trust" class="ref-card theme-new">
                     <div class="ref-card-body">
                         <div class="ref-card-icon">
-                            <i class="fa-solid fa-hands-holding-circle" style="color:#22c55e; font-size: 3.5rem;"></i>
+                            <img src="assets/Icons/icon-trust.png" alt="Trust">
                         </div>
                         <div class="ref-card-title">Trust</div>
                         <div class="ref-card-subtitle">New Trust PAN Card</div>
@@ -1029,7 +1023,7 @@
                 <a href="apply.php?service=cooperative" class="ref-card theme-new">
                     <div class="ref-card-body">
                         <div class="ref-card-icon">
-                            <i class="fa-solid fa-hand-holding-heart" style="color:#ec4899; font-size: 3.5rem;"></i>
+                            <img src="assets/Icons/icon-co-operative-society.png" alt="Co-operative">
                         </div>
                         <div class="ref-card-title">Co-Operative Society</div>
                         <div class="ref-card-subtitle">New PAN Card</div>
@@ -1042,7 +1036,7 @@
                 <a href="apply.php?service=association" class="ref-card theme-new">
                     <div class="ref-card-body">
                         <div class="ref-card-icon">
-                            <i class="fa-solid fa-users" style="color:#ef4444; font-size: 3.5rem;"></i>
+                            <img src="assets/Icons/icon-co-operative-society (1).png" alt="Association">
                         </div>
                         <div class="ref-card-title">Association</div>
                         <div class="ref-card-subtitle">New PAN Card</div>
@@ -1069,7 +1063,7 @@
                 <!-- Red X Icon -->
                 <div class="col-auto">
                     <div class="surrender-icon">
-                        <i class="fa-solid fa-xmark"></i>
+                        <img src="assets/Icons/icon-cancel-duplicate-pan-card.png" alt="Cancel PAN" style="max-width: 26px; object-fit: contain;">
                     </div>
                 </div>
 

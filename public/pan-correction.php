@@ -5,7 +5,10 @@ if (empty($_SESSION['csrf_token'])) {
 }
 $csrfToken = $_SESSION['csrf_token'];
 
-// ── Handle Form POST: save pre-form data to session → redirect to payment ──
+require_once __DIR__ . '/../app/models/Application.php';
+require_once __DIR__ . '/../app/services/PanApiService.php';
+
+// ── Handle Form POST: Save to DB & Auto-redirect to PAN Portal ──
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'] ?? '')) {
         die('Invalid CSRF token.');
@@ -18,7 +21,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    $_SESSION['pre_pan'] = [
+    $ackNo = 'PAN' . date('Ymd') . strtoupper(substr(bin2hex(random_bytes(4)), 0, 6));
+
+    $form = [
         'service_type'    => 'PAN Card Correction',
         'service_track'   => 'api_track',
         'app_mode'        => $_POST['app_mode']    ?? 'esign',
@@ -32,10 +37,60 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'dob'             => $_POST['dob']         ?? '',
         'mobile'          => preg_replace('/\D/', '', $_POST['mobile'] ?? ''),
         'email'           => filter_var(trim($_POST['email'] ?? ''), FILTER_VALIDATE_EMAIL) ?: '',
+        
+        // Required by DB schema, fill with empty strings
+        'gender'          => '',
+        'aadhaar'         => '',
+        'address_line1'   => '',
+        'city'            => '',
+        'state'           => '',
+        'pincode'         => '',
+        'ack_no'          => $ackNo,
+        'payment_status'  => 'Success',
+        'payment_txn_id'  => 'DIRECT_API',
     ];
 
-    header('Location: payment.php');
-    exit;
+    try {
+        $model = new Application();
+        $insertId = $model->create($form);
+
+        $panApi = new PanApiService();
+        // Determine callback URL
+        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $host   = $_SERVER['HTTP_HOST'] ?? 'localhost';
+        $dir    = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
+        $callbackUrl = $scheme . '://' . $host . $dir . '/pan_api_callback.php';
+
+        $apiResult = $panApi->submit($form, $callbackUrl);
+
+        if ($apiResult['success']) {
+            $model->updateApiResult($insertId, [
+                'api_status'     => 'Submitted',
+                'api_agent_tid'  => $apiResult['agent_tid'] ?? '',
+                'pan_portal_url' => $apiResult['portal_url'],
+                'status'         => 'Under Review',
+            ]);
+
+            // Auto-redirect to PAN portal
+            echo "<!DOCTYPE html><html><head><title>Redirecting...</title></title></head><body style='font-family: sans-serif; text-align: center; margin-top: 50px;'>";
+            echo "<h3>Redirecting securely to the PAN Portal...</h3>";
+            echo "<p>Please do not refresh or close this window.</p>";
+            echo "<form id='panAutoSubmit' method='POST' action='" . htmlspecialchars($apiResult['portal_url']) . "'>";
+            echo "<input type='hidden' name='data' value='" . htmlspecialchars($apiResult['request_data']) . "'>";
+            echo "</form>";
+            echo "<script>document.getElementById('panAutoSubmit').submit();</script>";
+            echo "</body></html>";
+            exit;
+        } else {
+            $model->updateApiResult($insertId, [
+                'api_status' => 'Failed',
+                'status'     => 'Under Review',
+            ]);
+            die("Application saved, but instant portal redirect failed: " . htmlspecialchars($apiResult['message']) . " Your ACK No: " . htmlspecialchars($ackNo));
+        }
+    } catch (Exception $e) {
+        die("Database error: " . htmlspecialchars($e->getMessage()));
+    }
 }
 ?>
 <!DOCTYPE html>
@@ -44,8 +99,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PAN Correction Application | INSTANT E PAN</title>
-    <meta name="description" content="Apply for PAN card correction online. Update your name, date of birth, address or other details quickly and securely.">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
@@ -364,11 +417,204 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <strong>Need Help?</strong> Call <a href="tel:7400408812" style="color:#7c3aed;font-weight:600;">7400408812</a> (Mon–Sat, 9 AM–7 PM)
                     </div>
 
+                <a href="index.php#contact" class="nav-link">Contact</a>
+                <a href="apply.php" class="btn-get-started ms-lg-2 mt-2 mt-lg-0">
+                    Get Started <i class="fa-solid fa-chevron-right" style="font-size:.65rem;"></i>
+                </a>
+            </div>
+        </div>
+    </nav>
+</div>
+
+<!-- ══ PAGE BANNER ══ -->
+<div class="page-banner">
+    <div class="container">
+        <h1><i class="fa-solid fa-pen-to-square me-2" style="color:#f97316;"></i>PAN Card Correction / Update</h1>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a href="index.php">Home</a></li>
+                <li class="breadcrumb-item"><a href="apply.php">Apply Now</a></li>
+                <li class="breadcrumb-item active">PAN Correction</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<!-- ══ MAIN CONTENT ══ -->
+<div class="main-wrapper">
+    <div class="container">
+        <div class="row g-4">
+
+            <!-- LEFT: Form -->
+            <div class="col-lg-8">
+                <div class="form-card">
+                    <div class="form-card-title">Update PAN Application</div>
+                    <div class="form-card-subtitle">Online Application Mode</div>
+
+                    <!-- Mode Radio -->
+                    <div class="mode-group">
+                        <label class="mode-option">
+                            <input type="radio" name="app_mode" value="esign" id="modeEsign" checked>
+                            <label for="modeEsign">Scan Based (e-Sign)</label>
+                        </label>
+                        <label class="mode-option">
+                            <input type="radio" name="app_mode" value="ekyc" id="modeEkyc">
+                            <label for="modeEkyc">e-KYC</label>
+                        </label>
+                    </div>
+
+                    <hr class="form-divider">
+
+                    <form id="correctionForm" action="pan-correction.php" method="POST" novalidate>
+                        <input type="hidden" name="service" value="correction">
+                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken) ?>">
+
+                        <!-- Application Type + PAN Number -->
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="form-group mb-0">
+                                    <label for="app_type">Select Application Type <span class="req">*</span></label>
+                                    <select class="pan-select" id="app_type" name="app_type" required>
+                                        <option value="">Select Application Type</option>
+                                        <option value="correction_individual">PAN Correction – Individual / Indian Citizen</option>
+
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-0">
+                                    <label for="pan_number">Enter PAN Number <span class="req">*</span></label>
+                                    <input type="text" class="pan-input pan-number-input" id="pan_number" name="pan_number"
+                                           placeholder="e.g. ABCDE1234F"
+                                           maxlength="10" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Category + PAN Type -->
+                        <div class="row g-3 mt-1">
+                            <div class="col-md-6">
+                                <div class="form-group mb-0">
+                                    <label for="category">Select Category <span class="req">*</span></label>
+                                    <select class="pan-select" id="category" name="category" required>
+                                        <option value="">Select category</option>
+                                        <option value="individual">Individual</option>
+                                        
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-0">
+                                    <label for="pan_type">Select PAN Type <span class="req">*</span></label>
+                                    <select class="pan-select" id="pan_type" name="pan_type" required>
+                                        <option value="">Select PAN type</option>
+                                        <option value="physical">Physical PAN Card / E-PAN Card</option>
+                                        <option value="epan">E-PAN Card Only</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="form-divider">
+
+                        <!-- Name + DOB -->
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="form-group mb-0">
+                                    <label for="full_name">Name (As in Aadhaar card) <span class="req">*</span></label>
+                                    <input type="text" class="pan-input" id="full_name" name="full_name"
+                                           placeholder="Full name as per Aadhaar" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-0">
+                                    <label for="dob">Date of Birth <span class="req">*</span></label>
+                                    <input type="date" class="pan-input" id="dob" name="dob"
+                                           max="<?= date('Y-m-d') ?>" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Mobile + Email -->
+                        <div class="row g-3 mt-1">
+                            <div class="col-md-6">
+                                <div class="form-group mb-0">
+                                    <label for="mobile">Mobile Number <span class="req">*</span></label>
+                                    <input type="tel" class="pan-input" id="mobile" name="mobile"
+                                           placeholder="10-digit mobile number"
+                                           maxlength="10" inputmode="numeric" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-0">
+                                    <label for="email">Email Id <span class="req">*</span></label>
+                                    <input type="email" class="pan-input" id="email" name="email"
+                                           placeholder="your@email.com" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="form-divider">
+
+                        <!-- Error -->
+                        <div id="formError" class="alert alert-danger d-none" role="alert" style="font-size:.82rem;padding:10px 14px;"></div>
+
+                        <!-- Submit -->
+                        <div class="text-center mt-2">
+                            <button type="submit" class="btn-submit">
+                                <i class="fa-solid fa-paper-plane"></i> Proceed to Full Application
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- RIGHT: Instructions -->
+            <div class="col-lg-4">
+                <div class="instr-card">
+                    <div class="instr-title">
+                        <i class="fa-solid fa-circle-info me-2" style="color:#7c3aed;"></i>Important Instructions
+                    </div>
+
+                    <div class="instr-warning">
+                        VLE needs to explain the PAN Application process to the consumer before accepting the request for PAN Application.
+                    </div>
+
+                    <div class="instr-steps-title">Follow the given steps to fill the application form:</div>
+
+                    <?php
+                    $steps = [
+                        'Select the Application Type and Category as per the applicant',
+                        'Enter the existing PAN number of the applicant',
+                        'Enter the Applicant\'s name and date of birth (dd-mm-yyyy) as per Aadhaar',
+                        'Enter active mobile number',
+                        'Enter your Email Id',
+                        'Select the PAN Type',
+                        'Provide the consent and click on Proceed to submit',
+                    ];
+                    foreach ($steps as $step):
+                    ?>
+                    <div class="instr-step">
+                        <i class="fa-solid fa-arrow-right arrow"></i>
+                        <span><?= $step ?></span>
+                    </div>
+                    <?php endforeach; ?>
+
+                    <hr style="border-color:#e9eff8;margin:16px 0;">
+
+                    <div style="font-size:.78rem;color:#64748b;line-height:1.65;">
+                        <i class="fa-solid fa-shield-halved me-1" style="color:#22c55e;"></i>
+                        <strong>Data Security:</strong> All your information is encrypted with AES-256 and stored securely.
+                    </div>
+
+                    <div style="font-size:.78rem;color:#64748b;line-height:1.65;margin-top:8px;">
+                        <i class="fa-solid fa-headset me-1" style="color:#7c3aed;"></i>
+                        <strong>Need Help?</strong> Call <a href="tel:7400408812" style="color:#7c3aed;font-weight:600;">7400408812</a> (Mon–Sat, 9 AM–7 PM)
+                    </div>
+
                     <div style="background:#faf5ff;border:1px solid #d8b4fe;border-radius:8px;padding:12px 14px;margin-top:14px;">
                         <div style="font-size:.78rem;font-weight:700;color:#6d28d9;margin-bottom:6px;">
-                            <i class="fa-solid fa-indian-rupee-sign me-1"></i>Application Fee
-                        </div>
-                        <div style="font-size:.82rem;color:#0b1f40;font-weight:600;">
+                    <div style="font-size:.82rem;color:#0b1f40;font-weight:600;">
                             ₹ 107 <span style="font-size:.72rem;color:#64748b;font-weight:400;">(incl. processing + Govt. charges)</span>
                         </div>
                     </div>

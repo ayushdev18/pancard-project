@@ -1063,13 +1063,35 @@ function jumpToStep(step, event) {
 async function triggerRazorpayPayment() {
     const cfg = document.getElementById('rzpConfig');
     const keyId = cfg?.dataset.key ?? '';
-    const fee = parseInt(cfg?.dataset.fee ?? '107');
+    let fee = parseInt(cfg?.dataset.fee ?? '107');
+    const currentService = getSelectedService();
+    const serviceFees = {
+        'Apply New PAN Card': 130,
+        'Below 18 Years Old': 160,
+        'Hindu Undivided Family': 249,
+        'Partnership Firm': 249,
+        'Limited Liability Partnership Firm': 249,
+        'Trust': 499,
+        'Co-Operative Society': 499,
+        'Association': 499
+    };
+    if (serviceFees[currentService]) {
+        fee = serviceFees[currentService];
+    }
     const csrf = cfg?.dataset.csrf ?? csrfToken;
 
     // Show our payment summary modal first
     const rzpModal = new bootstrap.Modal(document.getElementById('rzpPayModal'));
     const payBtn = document.getElementById('rzpPayBtn');
     const statusEl = document.getElementById('rzpPayStatus');
+
+    // Update modal fee breakdown
+    let appFeeAmt = Math.round((fee * 100) / 118) - 9;
+    let gstFeeAmt = fee - appFeeAmt - 9;
+    if (document.getElementById('modalAppFee')) document.getElementById('modalAppFee').textContent = '₹' + appFeeAmt + '.00';
+    if (document.getElementById('modalProcFee')) document.getElementById('modalProcFee').textContent = '₹9.00';
+    if (document.getElementById('modalGstFee')) document.getElementById('modalGstFee').textContent = '₹' + gstFeeAmt + '.00';
+    if (document.getElementById('modalTotalFee')) document.getElementById('modalTotalFee').textContent = '₹' + fee + '.00';
 
     // Reset state each time
     statusEl.style.display = 'none';

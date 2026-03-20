@@ -20,6 +20,7 @@ class PanPdf
 
     public function addPage(): void { $this->pages[] = ''; $this->curPg++; }
     private function emit(string $s): void { $this->pages[$this->curPg] .= $s . "\n"; }
+    private function emitRaw(string $s): void { $this->pages[$this->curPg] .= $s; }
     private function py(float $y): float   { return self::PH - $y; }
 
     // ── Drawing primitives ────────────────────────────────────────
@@ -46,23 +47,132 @@ class PanPdf
     }
 
     public function text(float $x, float $y, string $txt,
-                          int $font = 1, float $size = 8,
+                          int|string $font = 1, float $size = 8,
                           array $rgb = [0,0,0]): void
     {
         if (trim($txt) === '') return;
         $t = $this->esc($txt);
         $this->emit(sprintf(
-            'BT /F%d %.1f Tf %.3f %.3f %.3f rg %.2f %.2f Td (%s) Tj ET',
-            $font, $size, $rgb[0], $rgb[1], $rgb[2],
+            'BT %s %.1f Tf %.3f %.3f %.3f rg %.2f %.2f Td (%s) Tj ET',
+            $this->fontRef($font), $size, $rgb[0], $rgb[1], $rgb[2],
             $x, $this->py($y), $t));
     }
 
     public function textC(float $x, float $y, float $w, string $txt,
-                           int $font = 1, float $size = 8,
+                           int|string $font = 1, float $size = 8,
                            array $rgb = [0,0,0]): void
     {
         $est = strlen($txt) * $size * 0.52;
         $this->text($x + max(0, ($w - $est) / 2), $y, $txt, $font, $size, $rgb);
+    }
+
+    public function textInBoxes(
+        float $x,
+        float $y,
+        string $val,
+        int $count,
+        float $bw,
+        float $bh,
+        int|string $font = 'TT0',
+        float $size = 7
+    ): void {
+        $chars = str_split(strtoupper($this->latin($val)));
+        for ($i = 0; $i < $count; $i++) {
+            if (!isset($chars[$i]) || $chars[$i] === ' ') {
+                continue;
+            }
+
+            $bx = $x + $i * $bw;
+            $this->text($bx + ($bw / 2) - 2.8, $y + $bh - 2.5, $chars[$i], $font, $size);
+        }
+    }
+
+    public function textInPanBoxes(
+        float $x,
+        float $y,
+        string $val,
+        float $bw = 14.173,
+        float $bh = 13.673,
+        int|string $font = 'TT0',
+        float $size = 9
+    ): void {
+        $this->textInBoxes($x, $y, $val, 10, $bw, $bh, $font, $size);
+    }
+
+    public function textInDateBoxes(
+        float $x,
+        float $y,
+        string $date,
+        float $bw = 11.339,
+        float $bh = 10.839,
+        int|string $font = 'TT0',
+        float $size = 8,
+        float $monthOffset = 3.0,
+        float $yearOffset = 6.15
+    ): void {
+        $ts = strtotime($date ?? '');
+        [$d, $m, $yr] = $ts
+            ? [date('d', $ts), date('m', $ts), date('Y', $ts)]
+            : ['', '', ''];
+
+        $this->textInBoxes($x, $y, $d, 2, $bw, $bh, $font, $size);
+        $this->textInBoxes($x + $monthOffset * $bw, $y, $m, 2, $bw, $bh, $font, $size);
+        $this->textInBoxes($x + $yearOffset * $bw, $y, $yr, 4, $bw, $bh, $font, $size);
+    }
+
+    public function markCheckbox(
+        float $x,
+        float $y,
+        bool $checked,
+        int|string $font = 'TT0',
+        float $size = 8
+    ): void {
+        if (!$checked) {
+            return;
+        }
+
+        $this->text($x + 1.5, $y + 6.3, 'X', $font, $size);
+    }
+
+    public function image(
+        float $x,
+        float $y,
+        float $w,
+        float $h,
+        ?string $path,
+        string $fit = 'fill'
+    ): void {
+        if (empty($path) || !is_file($path)) {
+            return;
+        }
+
+        $image = $this->loadInlineImage($path);
+        [$drawX, $drawY, $drawW, $drawH] = $this->fitImageBox(
+            $x,
+            $y,
+            $w,
+            $h,
+            (int)$image['width'],
+            (int)$image['height'],
+            $fit
+        );
+
+        $this->emitRaw("q\n");
+        $this->emitRaw(sprintf(
+            "%.3f 0 0 %.3f %.3f %.3f cm\n",
+            $drawW,
+            $drawH,
+            $drawX,
+            $this->py($drawY) - $drawH
+        ));
+        $this->emitRaw("BI\n");
+        $this->emitRaw(sprintf(
+            "/W %d\n/H %d\n/BPC 8\n/CS /DeviceRGB\n/F %s\nID\n",
+            $image['width'],
+            $image['height'],
+            $image['filter']
+        ));
+        $this->emitRaw($image['data_hex'] . ">\nEI\nQ\n");
     }
 
     // ── Character box row ─────────────────────────────────────────
@@ -180,6 +290,11 @@ class PanPdf
         return str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $s);
     }
 
+    public function getPageStream(int $page = 0): string
+    {
+        return $this->pages[$page] ?? '';
+    }
+
     public function save(string $path): void
     {
         file_put_contents($path, $this->buildPdf());
@@ -238,6 +353,290 @@ class PanPdf
         $buf .= "startxref\n$xref\n%%EOF";
         return $buf;
     }
+
+    private function fontRef(int|string $font): string
+    {
+        if (is_int($font)) {
+            return sprintf('/F%d', $font);
+        }
+
+        return '/' . ltrim($font, '/');
+    }
+
+    private function loadInlineImage(string $path): array
+    {
+        $mime = mime_content_type($path) ?: '';
+        $ext  = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+
+        if ($mime === 'image/jpeg' || in_array($ext, ['jpg', 'jpeg'], true)) {
+            return $this->loadJpegInlineImage($path);
+        }
+
+        if ($mime === 'image/png' || $ext === 'png') {
+            return $this->loadPngInlineImage($path);
+        }
+
+        throw new RuntimeException("Unsupported image format for PDF embed: {$path}");
+    }
+
+    private function loadJpegInlineImage(string $path): array
+    {
+        $info = @getimagesize($path);
+        $bytes = file_get_contents($path);
+        if ($info === false || $bytes === false || ($info['mime'] ?? '') !== 'image/jpeg') {
+            throw new RuntimeException("Invalid JPEG image for PDF embed: {$path}");
+        }
+
+        return [
+            'width' => (int)$info[0],
+            'height' => (int)$info[1],
+            'filter' => '[/ASCIIHexDecode /DCTDecode]',
+            'data_hex' => strtoupper(bin2hex($bytes)),
+        ];
+    }
+
+    private function loadPngInlineImage(string $path): array
+    {
+        [$width, $height, $rgb] = $this->decodePngToRgb($path);
+        $compressed = gzcompress($rgb, 9);
+        if ($compressed === false) {
+            throw new RuntimeException("Failed to compress PNG image for PDF embed: {$path}");
+        }
+
+        return [
+            'width' => $width,
+            'height' => $height,
+            'filter' => '[/ASCIIHexDecode /FlateDecode]',
+            'data_hex' => strtoupper(bin2hex($compressed)),
+        ];
+    }
+
+    private function decodePngToRgb(string $path): array
+    {
+        $bytes = file_get_contents($path);
+        if ($bytes === false || !str_starts_with($bytes, "\x89PNG\r\n\x1a\n")) {
+            throw new RuntimeException("Invalid PNG image for PDF embed: {$path}");
+        }
+
+        $offset = 8;
+        $width = 0;
+        $height = 0;
+        $bitDepth = 0;
+        $colorType = 0;
+        $interlace = 0;
+        $palette = null;
+        $transparency = '';
+        $idat = '';
+
+        while ($offset + 8 <= strlen($bytes)) {
+            $length = unpack('N', substr($bytes, $offset, 4))[1];
+            $offset += 4;
+            $type = substr($bytes, $offset, 4);
+            $offset += 4;
+            $chunk = substr($bytes, $offset, $length);
+            $offset += $length + 4;
+
+            switch ($type) {
+                case 'IHDR':
+                    $header = unpack('Nwidth/Nheight/Cbit/Ccolor/Ccompression/Cfilter/Cinterlace', $chunk);
+                    $width = (int)$header['width'];
+                    $height = (int)$header['height'];
+                    $bitDepth = (int)$header['bit'];
+                    $colorType = (int)$header['color'];
+                    $interlace = (int)$header['interlace'];
+                    break;
+
+                case 'PLTE':
+                    $palette = $chunk;
+                    break;
+
+                case 'tRNS':
+                    $transparency = $chunk;
+                    break;
+
+                case 'IDAT':
+                    $idat .= $chunk;
+                    break;
+
+                case 'IEND':
+                    break 2;
+            }
+        }
+
+        if ($width <= 0 || $height <= 0 || $bitDepth !== 8 || $interlace !== 0) {
+            throw new RuntimeException("Unsupported PNG image format for PDF embed: {$path}");
+        }
+
+        $channels = match ($colorType) {
+            0 => 1,
+            2 => 3,
+            3 => 1,
+            4 => 2,
+            6 => 4,
+            default => 0,
+        };
+        if ($channels === 0) {
+            throw new RuntimeException("Unsupported PNG color type for PDF embed: {$path}");
+        }
+
+        $raw = gzuncompress($idat);
+        if ($raw === false) {
+            throw new RuntimeException("Unable to decode PNG image data for PDF embed: {$path}");
+        }
+
+        $bytesPerPixel = $channels;
+        $stride = $width * $bytesPerPixel;
+        $pos = 0;
+        $prev = '';
+        $rgb = '';
+
+        for ($row = 0; $row < $height; $row++) {
+            $filter = ord($raw[$pos]);
+            $pos++;
+            $scanline = substr($raw, $pos, $stride);
+            $pos += $stride;
+
+            $recon = $this->unfilterPngScanline($scanline, $prev, $filter, $bytesPerPixel);
+            $rgb .= $this->pngScanlineToRgb($recon, $colorType, $palette, $transparency);
+            $prev = $recon;
+        }
+
+        return [$width, $height, $rgb];
+    }
+
+    private function unfilterPngScanline(string $scanline, string $prev, int $filter, int $bytesPerPixel): string
+    {
+        $result = '';
+        $length = strlen($scanline);
+
+        for ($i = 0; $i < $length; $i++) {
+            $raw = ord($scanline[$i]);
+            $left = $i >= $bytesPerPixel ? ord($result[$i - $bytesPerPixel]) : 0;
+            $up = $prev !== '' ? ord($prev[$i]) : 0;
+            $upLeft = ($prev !== '' && $i >= $bytesPerPixel) ? ord($prev[$i - $bytesPerPixel]) : 0;
+
+            $value = match ($filter) {
+                0 => $raw,
+                1 => ($raw + $left) & 0xFF,
+                2 => ($raw + $up) & 0xFF,
+                3 => ($raw + intdiv($left + $up, 2)) & 0xFF,
+                4 => ($raw + $this->paethPredictor($left, $up, $upLeft)) & 0xFF,
+                default => throw new RuntimeException('Unsupported PNG filter type.'),
+            };
+
+            $result .= chr($value);
+        }
+
+        return $result;
+    }
+
+    private function paethPredictor(int $left, int $up, int $upLeft): int
+    {
+        $p = $left + $up - $upLeft;
+        $pa = abs($p - $left);
+        $pb = abs($p - $up);
+        $pc = abs($p - $upLeft);
+
+        if ($pa <= $pb && $pa <= $pc) {
+            return $left;
+        }
+        if ($pb <= $pc) {
+            return $up;
+        }
+
+        return $upLeft;
+    }
+
+    private function pngScanlineToRgb(string $scanline, int $colorType, ?string $palette, string $transparency): string
+    {
+        $rgb = '';
+        $length = strlen($scanline);
+
+        switch ($colorType) {
+            case 0:
+                for ($i = 0; $i < $length; $i++) {
+                    $gray = ord($scanline[$i]);
+                    $rgb .= chr($gray) . chr($gray) . chr($gray);
+                }
+                break;
+
+            case 2:
+                $rgb = $scanline;
+                break;
+
+            case 3:
+                if ($palette === null) {
+                    throw new RuntimeException('PNG palette missing for indexed image.');
+                }
+                for ($i = 0; $i < $length; $i++) {
+                    $index = ord($scanline[$i]);
+                    $base = $index * 3;
+                    $r = ord($palette[$base] ?? "\xFF");
+                    $g = ord($palette[$base + 1] ?? "\xFF");
+                    $b = ord($palette[$base + 2] ?? "\xFF");
+                    $alpha = isset($transparency[$index]) ? ord($transparency[$index]) : 255;
+                    $rgb .= chr($this->flattenAlpha($r, $alpha))
+                        . chr($this->flattenAlpha($g, $alpha))
+                        . chr($this->flattenAlpha($b, $alpha));
+                }
+                break;
+
+            case 4:
+                for ($i = 0; $i < $length; $i += 2) {
+                    $gray = ord($scanline[$i]);
+                    $alpha = ord($scanline[$i + 1]);
+                    $flat = $this->flattenAlpha($gray, $alpha);
+                    $rgb .= chr($flat) . chr($flat) . chr($flat);
+                }
+                break;
+
+            case 6:
+                for ($i = 0; $i < $length; $i += 4) {
+                    $r = ord($scanline[$i]);
+                    $g = ord($scanline[$i + 1]);
+                    $b = ord($scanline[$i + 2]);
+                    $alpha = ord($scanline[$i + 3]);
+                    $rgb .= chr($this->flattenAlpha($r, $alpha))
+                        . chr($this->flattenAlpha($g, $alpha))
+                        . chr($this->flattenAlpha($b, $alpha));
+                }
+                break;
+        }
+
+        return $rgb;
+    }
+
+    private function flattenAlpha(int $channel, int $alpha): int
+    {
+        return (int)round(($channel * $alpha + 255 * (255 - $alpha)) / 255);
+    }
+
+    private function fitImageBox(
+        float $x,
+        float $y,
+        float $w,
+        float $h,
+        int $imageWidth,
+        int $imageHeight,
+        string $fit
+    ): array {
+        if ($fit !== 'contain' || $imageWidth <= 0 || $imageHeight <= 0) {
+            return [$x, $y, $w, $h];
+        }
+
+        $boxRatio = $w / $h;
+        $imageRatio = $imageWidth / $imageHeight;
+
+        if ($imageRatio > $boxRatio) {
+            $drawW = $w;
+            $drawH = $w / $imageRatio;
+            return [$x, $y + (($h - $drawH) / 2), $drawW, $drawH];
+        }
+
+        $drawH = $h;
+        $drawW = $h * $imageRatio;
+        return [$x + (($w - $drawW) / 2), $y, $drawW, $drawH];
+    }
 }
 
 
@@ -247,10 +646,16 @@ class PanPdf
 class PdfService
 {
     private string $dir;
+    private string $templatePath;
+    private string $templateDocxPath;
+    private string $fieldMapPath;
 
     public function __construct()
     {
         $this->dir = __DIR__ . '/../../storage/pan_forms/';
+        $this->templatePath = __DIR__ . '/../../templates/pan_forms/FormCR.pdf';
+        $this->templateDocxPath = __DIR__ . '/../../templates/pan_forms/FormCR.docx';
+        $this->fieldMapPath = __DIR__ . '/../../templates/pan_forms/formcr_field_map.json';
         if (!is_dir($this->dir)) mkdir($this->dir, 0755, true);
     }
 
@@ -260,14 +665,509 @@ class PdfService
         $filename = 'PAN_APP_' . $ack . '.pdf';
         $filepath = $this->dir . $filename;
 
-        $pdf = $this->buildForm49A($d);
-        $pdf->save($filepath);
+        if (!$this->hasTemplateAssets()) {
+            throw new RuntimeException('Real FormCR template assets are missing.');
+        }
+
+        $this->generateFromTemplate($d, $filepath);
         return $filename;
     }
 
     private function s(mixed $v): string { return (string)($v ?? ''); }
 
     // ── Split full_name into Last / First / Middle ─────────────
+    private function hasTemplateAssets(): bool
+    {
+        return is_file($this->templatePath)
+            && is_file($this->fieldMapPath)
+            && is_file($this->templateDocxPath);
+    }
+
+    private function generateFromTemplate(array $d, string $filepath): void
+    {
+        $map = $this->loadFieldMap();
+        $values = $this->resolveTemplateValues($d);
+
+        $overlay = new PanPdf();
+        $overlay->addPage();
+        $this->renderTemplateFields($overlay, $map['fields'] ?? [], $values);
+
+        $this->saveTemplateOverlayPdf(
+            $this->templatePath,
+            $filepath,
+            $overlay->getPageStream()
+        );
+    }
+
+    private function loadFieldMap(): array
+    {
+        $raw = file_get_contents($this->fieldMapPath);
+        if ($raw === false) {
+            throw new RuntimeException('Unable to read PAN PDF field map.');
+        }
+
+        $map = json_decode($raw, true);
+        if (!is_array($map)) {
+            throw new RuntimeException('Invalid PAN PDF field map JSON.');
+        }
+
+        return $map;
+    }
+
+    private function resolveTemplateValues(array $d): array
+    {
+        $fullName = $this->firstFilled([
+            $d['full_name'] ?? null,
+            $d['applicant_name'] ?? null,
+            $this->composeName([
+                $d['first_name'] ?? null,
+                $d['middle_name'] ?? null,
+                $d['last_name'] ?? null,
+            ]),
+        ]);
+        $fatherName = $this->firstFilled([
+            $d['father_name'] ?? null,
+            $this->composeName([
+                $d['father_first_name'] ?? null,
+                $d['father_middle_name'] ?? null,
+                $d['father_last_name'] ?? null,
+            ]),
+        ]);
+        $motherName = $this->firstFilled([
+            $d['mother_name'] ?? null,
+            $this->composeName([
+                $d['mother_first_name'] ?? null,
+                $d['mother_middle_name'] ?? null,
+                $d['mother_last_name'] ?? null,
+            ]),
+        ]);
+
+        [$last, $first, $middle] = $this->splitName($fullName);
+        [$fatherLast, $fatherFirst, $fatherMiddle] = $this->splitName($fatherName);
+        [$motherLast, $motherFirst, $motherMiddle] = $this->splitName($motherName);
+
+        $gender = strtolower($this->firstFilled([
+            $d['gender'] ?? null,
+            $d['sex'] ?? null,
+        ]));
+        $title = strtolower(trim($this->firstFilled([
+            $d['title'] ?? null,
+            $d['salutation'] ?? null,
+        ])));
+        if ($title === '') {
+            $title = $gender === 'female' ? 'smt' : 'shri';
+        }
+
+        $printParent = strtolower($this->firstFilled([
+            $d['parent_name_for_pan'] ?? null,
+            $d['print_parent_name'] ?? null,
+            $d['parent_name_print'] ?? null,
+            'father',
+        ]));
+        $addressType = strtolower($this->firstFilled([
+            $d['address_type'] ?? null,
+            $d['communication_address'] ?? null,
+            'residence',
+        ]));
+        $flatNo = $this->firstFilled([
+            $d['flat_no'] ?? null,
+            $d['residence_no'] ?? null,
+            $d['office_no'] ?? null,
+        ]);
+        $premises = $this->firstFilled([
+            $d['premises'] ?? null,
+            $d['residence_building'] ?? null,
+            $d['office_name'] ?? null,
+            $d['building_name'] ?? null,
+        ]);
+        $addressLine1 = $this->firstFilled([
+            $d['address_line1'] ?? null,
+            $d['residence_street'] ?? null,
+            $d['office_street'] ?? null,
+        ]);
+        $addressLine2 = $this->firstFilled([
+            $d['address_line2'] ?? null,
+            $d['residence_area'] ?? null,
+            $d['office_area'] ?? null,
+            $d['guardian_address'] ?? null,
+        ]);
+        $city = $this->firstFilled([
+            $d['city'] ?? null,
+            $d['residence_city'] ?? null,
+            $d['office_city'] ?? null,
+        ]);
+        $state = strtoupper($this->firstFilled([
+            $d['state'] ?? null,
+            $d['residence_state'] ?? null,
+            $d['office_state'] ?? null,
+        ]));
+        $country = strtoupper($this->firstFilled([
+            $d['country'] ?? null,
+            $d['nationality'] ?? null,
+            'INDIA',
+        ]));
+        $pincode = preg_replace('/\D/', '', $this->firstFilled([
+            $d['pincode'] ?? null,
+            $d['residence_pincode'] ?? null,
+            $d['office_pincode'] ?? null,
+        ]));
+        $countryCode = preg_replace('/\D/', '', $this->firstFilled([
+            $d['country_code'] ?? null,
+            $d['std_code'] ?? null,
+            $country === 'INDIA' ? '91' : '',
+        ]));
+        $mobile = preg_replace('/\D/', '', $this->firstFilled([
+            $d['mobile'] ?? null,
+            $d['mobile_no'] ?? null,
+            $d['phone'] ?? null,
+        ]));
+        $email = $this->firstFilled([
+            $d['email'] ?? null,
+            $d['email_id'] ?? null,
+        ]);
+        $existingPan = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $this->firstFilled([
+            $d['existing_pan'] ?? null,
+            $d['pan_number'] ?? null,
+        ])));
+        $aadhaar = preg_replace('/\D/', '', $this->firstFilled([
+            $d['aadhaar'] ?? null,
+            $d['aadhaar_no'] ?? null,
+        ]));
+        $panName = $this->firstFilled([
+            $d['name_on_card'] ?? null,
+            $fullName,
+        ]);
+        $verificationName = $this->firstFilled([
+            $d['verification_name'] ?? null,
+            $fullName,
+        ]);
+        $verificationPlace = $this->firstFilled([
+            $d['place'] ?? null,
+            $d['verification_place'] ?? null,
+            $city,
+        ]);
+        $verificationDate = $this->normalizeDateString($this->firstFilled([
+            $d['verification_date'] ?? null,
+            $d['created_at'] ?? null,
+            date('Y-m-d'),
+        ]));
+        $dob = $this->normalizeDateString($this->s($d['dob'] ?? ''));
+        $photoPath = $this->resolveUploadPath($d['photo'] ?? null);
+        $signaturePath = $this->resolveUploadPath($d['signature_file'] ?? null);
+        $isOfficeAddress = in_array($addressType, ['office', 'business'], true);
+
+        return [
+            'existing_pan' => $existingPan,
+            'title_shri' => $title === 'shri',
+            'title_smt' => $title === 'smt',
+            'title_kumari' => $title === 'kumari',
+            'title_ms' => $title === 'm/s',
+            'name_last' => strtoupper($last),
+            'name_first' => strtoupper($first),
+            'name_middle' => strtoupper($middle),
+            'pan_name' => strtoupper($panName),
+            'father_last' => strtoupper($fatherLast),
+            'father_first' => strtoupper($fatherFirst),
+            'father_middle' => strtoupper($fatherMiddle),
+            'mother_last' => strtoupper($motherLast),
+            'mother_first' => strtoupper($motherFirst),
+            'mother_middle' => strtoupper($motherMiddle),
+            'print_father_name' => $printParent !== 'mother',
+            'print_mother_name' => $printParent === 'mother',
+            'dob' => $dob,
+            'gender_male' => $gender === 'male',
+            'gender_female' => $gender === 'female',
+            'gender_transgender' => in_array($gender, ['transgender', 'other'], true),
+            'address_residence' => !$isOfficeAddress,
+            'address_office' => $isOfficeAddress,
+            'flat_no' => strtoupper($flatNo),
+            'premises' => strtoupper($premises),
+            'address_line1' => strtoupper($addressLine1),
+            'address_line2' => strtoupper($addressLine2),
+            'city' => strtoupper($city),
+            'state' => $state,
+            'pincode' => $pincode,
+            'country' => $country,
+            'country_code' => substr($countryCode, 0, 3),
+            'mobile' => $mobile,
+            'email' => strtoupper($email),
+            'aadhaar' => $aadhaar,
+            'aadhaar_name' => strtoupper($fullName),
+            'verification_name' => strtoupper($verificationName),
+            'verification_capacity' => strtoupper($this->firstFilled([
+                $d['verification_capacity'] ?? null,
+                'SELF',
+            ])),
+            'verification_docs' => preg_replace('/\D/', '', $this->firstFilled([
+                $d['verification_docs'] ?? null,
+                '1',
+            ])),
+            'verification_place' => strtoupper($verificationPlace),
+            'verification_date' => $verificationDate,
+            'photo_path' => $photoPath,
+            'signature_path' => $signaturePath,
+        ];
+    }
+
+    private function renderTemplateFields(PanPdf $pdf, array $fields, array $values): void
+    {
+        foreach ($fields as $field) {
+            if (!is_array($field) || empty($field['type'])) {
+                continue;
+            }
+
+            $type = (string)$field['type'];
+            $source = $field['source'] ?? null;
+            $value = $source === null ? ($field['value'] ?? null) : ($values[$source] ?? null);
+            $x = (float)($field['x'] ?? 0);
+            $y = (float)($field['y'] ?? 0);
+            $font = $field['font'] ?? 'TT1';
+            $fontSize = (float)($field['font_size'] ?? 8);
+
+            switch ($type) {
+                case 'checkbox':
+                    $pdf->markCheckbox($x, $y, (bool)$value, $font, $fontSize);
+                    break;
+
+                case 'char_boxes':
+                    $pdf->textInBoxes(
+                        $x,
+                        $y,
+                        (string)$value,
+                        (int)($field['count'] ?? 0),
+                        (float)($field['box_width'] ?? 12.756),
+                        (float)($field['box_height'] ?? 12.256),
+                        $font,
+                        $fontSize
+                    );
+                    break;
+
+                case 'pan_boxes':
+                    $pdf->textInPanBoxes(
+                        $x,
+                        $y,
+                        (string)$value,
+                        (float)($field['box_width'] ?? 14.173),
+                        (float)($field['box_height'] ?? 13.673),
+                        $font,
+                        $fontSize
+                    );
+                    break;
+
+                case 'date_boxes':
+                    $pdf->textInDateBoxes(
+                        $x,
+                        $y,
+                        (string)$value,
+                        (float)($field['box_width'] ?? 11.339),
+                        (float)($field['box_height'] ?? 10.839),
+                        $font,
+                        $fontSize,
+                        (float)($field['month_offset'] ?? 3.0),
+                        (float)($field['year_offset'] ?? 6.15)
+                    );
+                    break;
+
+                case 'text':
+                    $pdf->text($x, $y, (string)$value, $font, $fontSize);
+                    break;
+
+                case 'image':
+                    $pdf->image(
+                        $x,
+                        $y,
+                        (float)($field['width'] ?? 0),
+                        (float)($field['height'] ?? 0),
+                        is_string($value) ? $value : null,
+                        (string)($field['fit'] ?? 'fill')
+                    );
+                    break;
+            }
+        }
+    }
+
+    private function resolveUploadPath(?string $filename): ?string
+    {
+        if (empty($filename)) {
+            return null;
+        }
+
+        if (is_string($filename) && preg_match('/^[A-Za-z]:[\\\\\\/]/', $filename) && is_file($filename)) {
+            return $filename;
+        }
+
+        $uploadPath = __DIR__ . '/../../storage/uploads/' . basename((string)$filename);
+        if (is_file($uploadPath)) {
+            return $uploadPath;
+        }
+
+        return null;
+    }
+
+    private function saveTemplateOverlayPdf(string $templatePath, string $outputPath, string $overlayStream): void
+    {
+        $templatePdf = file_get_contents($templatePath);
+        if ($templatePdf === false) {
+            throw new RuntimeException('Unable to read PAN PDF template.');
+        }
+
+        $meta = $this->readTemplateMeta($templatePdf);
+        $overlayObject = $meta['size'];
+        $pageBlock = $this->extractObjectBlock($templatePdf, $meta['page_object']);
+        $updatedPageBlock = $this->appendContentToPageBlock($pageBlock, $overlayObject);
+
+        $append = "\n";
+        $offsets = [];
+
+        $offsets[$meta['page_object']] = strlen($templatePdf . $append);
+        $append .= $updatedPageBlock . "\n";
+
+        $offsets[$overlayObject] = strlen($templatePdf . $append);
+        $append .= $overlayObject . " 0 obj\n";
+        $append .= "<< /Length " . strlen($overlayStream) . " >>\n";
+        $append .= "stream\n" . $overlayStream . "\nendstream\nendobj\n";
+
+        $xrefOffset = strlen($templatePdf . $append);
+        $append .= $this->buildIncrementalXref(
+            $offsets,
+            $meta['root_object'],
+            $meta['info_object'],
+            $meta['startxref'],
+            $overlayObject + 1
+        );
+        $append .= "startxref\n" . $xrefOffset . "\n%%EOF";
+
+        file_put_contents($outputPath, $templatePdf . $append);
+    }
+
+    private function buildIncrementalXref(array $offsets, int $rootObject, ?int $infoObject, int $prevStartXref, int $size): string
+    {
+        ksort($offsets);
+        $xref = "xref\n";
+        $chunkStart = null;
+        $chunk = [];
+        $lastObject = null;
+
+        foreach ($offsets as $objectNumber => $offset) {
+            if ($chunkStart === null) {
+                $chunkStart = $objectNumber;
+                $chunk = [$offset];
+                $lastObject = $objectNumber;
+                continue;
+            }
+
+            if ($objectNumber === $lastObject + 1) {
+                $chunk[] = $offset;
+                $lastObject = $objectNumber;
+                continue;
+            }
+
+            $xref .= $this->renderXrefChunk($chunkStart, $chunk);
+            $chunkStart = $objectNumber;
+            $chunk = [$offset];
+            $lastObject = $objectNumber;
+        }
+
+        if ($chunkStart !== null) {
+            $xref .= $this->renderXrefChunk($chunkStart, $chunk);
+        }
+
+        $xref .= "trailer\n<< /Size {$size} /Root {$rootObject} 0 R";
+        if ($infoObject !== null) {
+            $xref .= " /Info {$infoObject} 0 R";
+        }
+        $xref .= " /Prev {$prevStartXref} >>\n";
+
+        return $xref;
+    }
+
+    private function renderXrefChunk(int $startObject, array $offsets): string
+    {
+        $chunk = $startObject . ' ' . count($offsets) . "\n";
+        foreach ($offsets as $offset) {
+            $chunk .= str_pad((string)$offset, 10, '0', STR_PAD_LEFT) . " 00000 n \n";
+        }
+
+        return $chunk;
+    }
+
+    private function readTemplateMeta(string $pdf): array
+    {
+        if (!preg_match('/startxref\s+(\d+)\s+%%EOF\s*$/s', $pdf, $match)) {
+            throw new RuntimeException('Invalid PAN PDF template xref.');
+        }
+
+        if (!preg_match_all('/trailer\s*<<(.*?)>>/s', $pdf, $trailers) || empty($trailers[1])) {
+            throw new RuntimeException('Invalid PAN PDF template trailer.');
+        }
+
+        $trailer = end($trailers[1]);
+        if (!preg_match('/\/Size\s+(\d+)/', $trailer, $sizeMatch)) {
+            throw new RuntimeException('PAN PDF template size not found.');
+        }
+        if (!preg_match('/\/Root\s+(\d+)\s+0\s+R/', $trailer, $rootMatch)) {
+            throw new RuntimeException('PAN PDF template root not found.');
+        }
+
+        $rootObject = (int)$rootMatch[1];
+        $catalogBlock = $this->extractObjectBlock($pdf, $rootObject);
+        if (!preg_match('/\/Pages\s+(\d+)\s+0\s+R/', $catalogBlock, $pagesMatch)) {
+            throw new RuntimeException('PAN PDF template pages tree not found.');
+        }
+
+        $pagesBlock = $this->extractObjectBlock($pdf, (int)$pagesMatch[1]);
+        if (!preg_match('/\/Kids\s*\[\s*(\d+)\s+0\s+R/', $pagesBlock, $pageMatch)) {
+            throw new RuntimeException('PAN PDF template page object not found.');
+        }
+
+        preg_match('/\/Info\s+(\d+)\s+0\s+R/', $trailer, $infoMatch);
+
+        return [
+            'startxref' => (int)$match[1],
+            'size' => (int)$sizeMatch[1],
+            'root_object' => $rootObject,
+            'info_object' => isset($infoMatch[1]) ? (int)$infoMatch[1] : null,
+            'page_object' => (int)$pageMatch[1],
+        ];
+    }
+
+    private function extractObjectBlock(string $pdf, int $objectNumber): string
+    {
+        $token = $objectNumber . ' 0 obj';
+        $start = strpos($pdf, $token);
+        if ($start === false) {
+            throw new RuntimeException("PDF object {$objectNumber} not found.");
+        }
+
+        $end = strpos($pdf, 'endobj', $start);
+        if ($end === false) {
+            throw new RuntimeException("PDF object {$objectNumber} is incomplete.");
+        }
+
+        return substr($pdf, $start, ($end - $start) + strlen('endobj'));
+    }
+
+    private function appendContentToPageBlock(string $pageBlock, int $overlayObject): string
+    {
+        if (!preg_match('/^(\d+)\s+(\d+)\s+obj\s*(<<.*>>)\s*endobj$/s', trim($pageBlock), $matches)) {
+            throw new RuntimeException('Unable to parse PAN PDF page object.');
+        }
+
+        $dict = $matches[3];
+        if (preg_match('/\/Contents\s*\[(.*?)\]/s', $dict, $contentsMatch)) {
+            $contents = trim($contentsMatch[1]);
+            $replacement = '/Contents[ ' . $contents . ' ' . $overlayObject . ' 0 R ]';
+            $dict = preg_replace('/\/Contents\s*\[(.*?)\]/s', $replacement, $dict, 1);
+        } elseif (preg_match('/\/Contents\s+(\d+\s+\d+\s+R)/', $dict, $contentsMatch)) {
+            $replacement = '/Contents[ ' . trim($contentsMatch[1]) . ' ' . $overlayObject . ' 0 R ]';
+            $dict = preg_replace('/\/Contents\s+\d+\s+\d+\s+R/', $replacement, $dict, 1);
+        } else {
+            throw new RuntimeException('PAN PDF page contents not found.');
+        }
+
+        return $matches[1] . ' ' . $matches[2] . " obj\n" . $dict . "\nendobj";
+    }
+
     private function splitName(string $full): array
     {
         $parts  = array_filter(explode(' ', trim($full)));
@@ -275,6 +1175,45 @@ class PdfService
         $first  = array_shift($parts) ?? '';
         $middle = implode(' ', $parts);
         return [$last, $first, $middle];
+    }
+
+    private function firstFilled(array $values): string
+    {
+        foreach ($values as $value) {
+            $text = trim($this->s($value));
+            if ($text !== '') {
+                return $text;
+            }
+        }
+
+        return '';
+    }
+
+    private function composeName(array $parts): string
+    {
+        $clean = [];
+        foreach ($parts as $part) {
+            $text = trim($this->s($part));
+            if ($text !== '') {
+                $clean[] = $text;
+            }
+        }
+
+        return implode(' ', $clean);
+    }
+
+    private function normalizeDateString(string $value): string
+    {
+        $value = trim($value);
+        if ($value === '') {
+            return '';
+        }
+
+        try {
+            return (new DateTimeImmutable($value))->format('Y-m-d');
+        } catch (Throwable) {
+            return $value;
+        }
     }
 
     // ================================================================

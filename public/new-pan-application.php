@@ -5,14 +5,19 @@ if (empty($_SESSION['csrf_token'])) {
 }
 $csrfToken = $_SESSION['csrf_token'];
 
-// ── Handle Form POST: save pre-form data to session → redirect to payment ──
+require_once __DIR__ . '/../app/models/Application.php';
+require_once __DIR__ . '/../app/services/PanApiService.php';
+
+// ── Handle Form POST: Save to DB & Auto-redirect to PAN Portal ──
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // CSRF check
     if (!hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'] ?? '')) {
         die('Invalid CSRF token.');
     }
 
-    $_SESSION['pre_pan'] = [
+    $ackNo = 'PAN' . date('Ymd') . strtoupper(substr(bin2hex(random_bytes(4)), 0, 6));
+
+    $form = [
         'service_type'    => 'Apply New PAN Card',
         'service_track'   => 'api_track',
         'app_mode'        => $_POST['app_mode']   ?? 'esign',
@@ -24,10 +29,59 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'dob'             => $_POST['dob']        ?? '',
         'mobile'          => preg_replace('/\D/', '', $_POST['mobile'] ?? ''),
         'email'           => filter_var(trim($_POST['email'] ?? ''), FILTER_VALIDATE_EMAIL) ?: '',
+        
+        // Required by DB schema, fill with empty strings
+        'gender'          => '',
+        'aadhaar'         => '',
+        'address_line1'   => '',
+        'city'            => '',
+        'state'           => '',
+        'pincode'         => '',
+        'ack_no'          => $ackNo,
+        'payment_status'  => 'Success',
+        'payment_txn_id'  => 'DIRECT_API',
     ];
 
-    header('Location: payment.php');
-    exit;
+    try {
+        $model = new Application();
+        $insertId = $model->create($form);
+
+        $panApi = new PanApiService();
+        // Determine callback URL
+        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $host   = $_SERVER['HTTP_HOST'] ?? 'localhost';
+        $dir    = rtrim(dirname($_SERVER['SCRIPT_NAME']), '/\\');
+        $callbackUrl = $scheme . '://' . $host . $dir . '/pan_api_callback.php';
+
+        $apiResult = $panApi->submit($form, $callbackUrl);
+
+        if ($apiResult['success']) {
+            $model->updateApiResult($insertId, [
+                'api_status'     => 'Submitted',
+                'api_agent_tid'  => $apiResult['agent_tid'] ?? '',
+                'pan_portal_url' => $apiResult['portal_url'],
+                'status'         => 'Under Review',
+            ]);
+
+            // Auto-redirect to PAN portal
+            echo "<!DOCTYPE html><html><head><title>Redirecting...</title></head><body style='font-family: sans-serif; text-align: center; margin-top: 50px;'>";
+            echo "<h3>Redirecting securely to the PAN Portal...</h3>";
+            echo "<p>Please do not refresh or close this window.</p>";
+            echo "<form id='panAutoSubmit' method='POST' action='" . htmlspecialchars($apiResult['portal_url']) . "'>";
+            echo "<input type='hidden' name='data' value='" . htmlspecialchars($apiResult['request_data']) . "'>";
+            echo "</form>";
+            echo "<script>document.getElementById('panAutoSubmit').submit();</script>";
+            exit;
+        } else {
+            $model->updateApiResult($insertId, [
+                'api_status' => 'Failed',
+                'status'     => 'Under Review',
+            ]);
+            die("Application saved, but instant portal redirect failed: " . htmlspecialchars($apiResult['message']) . " Your ACK No: " . htmlspecialchars($ackNo));
+        }
+    } catch (Exception $e) {
+        die("Database error: " . htmlspecialchars($e->getMessage()));
+    }
 }
 ?>
 <!DOCTYPE html>
@@ -36,8 +90,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>New PAN Card Application | INSTANT E PAN</title>
-    <meta name="description" content="Apply for a new PAN card online. Fill in your application details quickly and securely.">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
