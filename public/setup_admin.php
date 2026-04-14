@@ -8,11 +8,15 @@ try {
     $stmtDel = $db->exec("DELETE FROM users WHERE email = 'admin@instantepan.com'");
     echo "Deleted $stmtDel old test users.<br>";
 
-    // 2. Insert the new main admin from .env
-    $name = "System Admin";
-    $email = "sachinacz15@gmail.com";
-    $rawPassword = "Sachin@12";
+    // 2. Insert the new main admin from .env constants
+    $name = ADMIN_NAME;
+    $email = ADMIN_EMAIL;
+    $rawPassword = ADMIN_PASSWORD;
     $role = "admin";
+    
+    if (empty($email) || empty($rawPassword)) {
+        die("ADMIN_EMAIL or ADMIN_PASSWORD not set in .env");
+    }
     
     // Check if the user already exists to avoid duplicates
     $checkStmt = $db->prepare("SELECT id FROM users WHERE email = ?");
